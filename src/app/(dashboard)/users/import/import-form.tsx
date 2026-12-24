@@ -32,6 +32,8 @@ type TypedRow = { fullName: string; email: string; studentNumber: string };
 
 const blankRow = (): TypedRow => ({ fullName: "", email: "", studentNumber: "" });
 const csvCell = (v: string) => `"${v.trim().replace(/"/g, '""')}"`;
+// For files a person opens in Excel: a name like "=HYPERLINK(...)" must not run (excelExport.ts).
+const safeCell = (v: string) => csvCell(/^[=+\-@\t\r]/.test(v.trim()) ? `'${v.trim()}` : v);
 
 function saveCsv(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
@@ -144,7 +146,7 @@ export function BulkImportForm({
       .filter((r) => r.status === "created")
       .map((r) =>
         [r.fullName ?? "", r.studentNumber, r.email, r.temporaryPassword ?? ""]
-          .map(csvCell)
+          .map(safeCell)
           .join(",")
       )
       .join("\n");
