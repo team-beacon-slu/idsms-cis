@@ -139,7 +139,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2">
+          <CardTitle as="div" className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight">{company.name}</h1>
             <VerificationPill isVerified={company.isVerified} />
             {company.isForeign && (
@@ -262,9 +262,9 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
           <CardHeader>
             <CardTitle>Change of supervisor</CardTitle>
             <p className="text-sm text-muted-foreground">
-              If someone else at this company now supervises you, record them here from the day
-              it changed. Your weekly reports from that day print the new supervisor; earlier
-              weeks keep the old one.
+              If someone else at this company now supervises you, record them here from the day it
+              changed. Your weekly reports from that day print the new supervisor; earlier weeks
+              keep the old one.
             </p>
           </CardHeader>
           <CardContent>
