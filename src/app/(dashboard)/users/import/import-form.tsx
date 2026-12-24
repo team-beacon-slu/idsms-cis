@@ -359,7 +359,6 @@ export function BulkImportForm({
                     setFile(e.target.files?.[0] ?? null);
                     clearPreview();
                   }}
-                  required
                 />
                 <label
                   htmlFor="file"
@@ -478,9 +477,11 @@ export function BulkImportForm({
                         <Badge variant="destructive">invalid</Badge>
                       </TableCell>
                       <TableCell>
-                        {Array.isArray(e.issues) &&
-                        typeof (e.issues[0] as { message?: unknown })?.message === "string"
-                          ? (e.issues[0] as { message: string }).message
+                        {Array.isArray(e.issues) && e.issues.length > 0
+                          ? (e.issues as { message?: unknown }[])
+                              .map((i) => (typeof i.message === "string" ? i.message : null))
+                              .filter(Boolean)
+                              .join("; ") || "Failed validation"
                           : "Failed validation"}
                       </TableCell>
                     </TableRow>

@@ -13,6 +13,16 @@ export function displayNameFromEmail(email: string): string {
   return `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}`;
 }
 
+// The name a document prints for an intern: the profile's legal name, else the account's name
+// (a Google sign-in fills it), else one read from the email. Students who set up their profile
+// before 24 Dec have only the account name, so reports printed their student number.
+export function studentName(p: {
+  fullName?: string | null;
+  user: { email: string; fullName?: string | null };
+}): string {
+  return p.fullName?.trim() || p.user.fullName?.trim() || displayNameFromEmail(p.user.email);
+}
+
 // Who someone is, in one place (efficiency item 36): a student's legal name, else the
 // account's display name, else the student number, else the email (staff created before
 // names existed). A blank name never shows as blank.

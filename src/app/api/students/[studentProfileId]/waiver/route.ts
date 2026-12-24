@@ -4,7 +4,7 @@ import { requireUserApi } from "@/lib/auth/session";
 import { assertCanAccessStudent } from "@/lib/services/accounts/userService";
 import { renderWaiverHtml } from "@/lib/documents/waiverTemplate";
 import { nameParts } from "@/lib/documents/slu";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { withRetry, GENERATION_DEADLINE_MS } from "@/lib/services/reports/documentService";
 import { renderHtmlToPdf } from "@/lib/pdf/renderHtmlToPdf";
 import { pdfResponse } from "@/lib/pdf/pdfResponse";
@@ -27,13 +27,13 @@ export async function GET(
       select: {
         fullName: true,
         program: true,
-        user: { select: { email: true } },
+        user: { select: { email: true, fullName: true } },
         company: { select: { name: true, address: true } },
         semester: { select: { name: true, academicYear: true } },
       },
     });
     if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    const name = p.fullName?.trim() || displayNameFromEmail(p.user.email);
+    const name = studentName(p);
     const html = renderWaiverHtml({
       student: { name, program: p.program },
       company: p.company,

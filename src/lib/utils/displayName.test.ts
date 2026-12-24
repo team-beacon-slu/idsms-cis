@@ -1,4 +1,4 @@
-import { displayName, displayNameFromEmail, initials } from "./displayName";
+import { displayName, displayNameFromEmail, initials, studentName } from "./displayName";
 
 describe("displayNameFromEmail", () => {
   it.each([
@@ -35,5 +35,29 @@ describe("initials", () => {
     ["", "?"],
   ])("%p -> %p", (input, expected) => {
     expect(initials(input)).toBe(expected);
+  });
+});
+
+describe("studentName", () => {
+  it("prints the profile name first", () => {
+    expect(
+      studentName({
+        fullName: "Cruz, Ana",
+        user: { email: "2235169@slu.edu.ph", fullName: "Ana C." },
+      })
+    ).toBe("Cruz, Ana");
+  });
+  it("falls back to the Google account name, not the student number", () => {
+    expect(
+      studentName({
+        fullName: null,
+        user: { email: "2235169@slu.edu.ph", fullName: "Danielle Aragon" },
+      })
+    ).toBe("Danielle Aragon");
+  });
+  it("reads a name from the email only when there is no other", () => {
+    expect(studentName({ fullName: " ", user: { email: "juan.delacruz@slu.edu.ph" } })).toBe(
+      "Delacruz, Juan"
+    );
   });
 });

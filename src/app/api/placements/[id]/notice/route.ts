@@ -4,7 +4,7 @@ import { requireUserApi } from "@/lib/auth/session";
 import { assertCanAccessStudent } from "@/lib/services/accounts/userService";
 import { renderRetractionHtml } from "@/lib/documents/retractionTemplate";
 import { nameParts } from "@/lib/documents/slu";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { withRetry, GENERATION_DEADLINE_MS } from "@/lib/services/reports/documentService";
 import { renderHtmlToPdf } from "@/lib/pdf/renderHtmlToPdf";
 import { pdfResponse } from "@/lib/pdf/pdfResponse";
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
             fullName: true,
             studentNumber: true,
             program: true,
-            user: { select: { email: true } },
+            user: { select: { email: true, fullName: true } },
           },
         },
       },
@@ -42,8 +42,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
           select: { fullName: true, email: true },
         })
       : null;
-    const name =
-      p.studentProfile.fullName?.trim() || displayNameFromEmail(p.studentProfile.user.email);
+    const name = studentName(p.studentProfile);
     const html = renderRetractionHtml({
       student: {
         name,

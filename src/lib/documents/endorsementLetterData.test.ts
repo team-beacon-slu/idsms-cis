@@ -19,6 +19,7 @@ const profile = {
     supervisorName: "Maria",
     supervisorPosition: "IT Manager",
   },
+  user: { fullName: null },
 };
 
 it("loads FR-DG-01 data", async () => {
@@ -26,6 +27,16 @@ it("loads FR-DG-01 data", async () => {
   const data = await loadEndorsementLetterData("p-1", "EL-1", new Date("2026-10-11T00:00:00Z"));
   expect(data.student.fullName).toBe("Juan Dela Cruz");
   expect(data.company.supervisorPosition).toBe("IT Manager");
+});
+
+it("uses the Google account name when the profile has none (set up before 24 Dec)", async () => {
+  prismaMock.studentProfile.findUniqueOrThrow.mockResolvedValue({
+    ...profile,
+    fullName: null,
+    user: { fullName: "Danielle Aragon" },
+  } as never);
+  const data = await loadEndorsementLetterData("p-1", "EL-1", new Date());
+  expect(data.student.fullName).toBe("Danielle Aragon");
 });
 
 it("explains which FR-DG-01 field is missing", async () => {

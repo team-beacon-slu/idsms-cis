@@ -6,7 +6,7 @@ const csv = (text: string) => Buffer.from(text);
 
 it("reads headers however a class list spells them", () => {
   const rows = parseImportFile(
-    csv('Name,Student Number,Email Address,Course\n"Cruz, Ana",0123456,a@slu.edu.ph,bsit\n')
+    csv('Name,Student Number,Email Address,Program\n"Cruz, Ana",0123456,a@slu.edu.ph,bsit\n')
   );
   expect(rows).toEqual([
     {
@@ -51,5 +51,41 @@ describe("bulkImportRowSchema", () => {
     );
     const bad = bulkImportRowSchema.safeParse({ email: "1@slu.edu.ph", program: "BSN" });
     expect(bad.error?.issues[0].message).toBe("Program must be BSIT, BSCS or BMMA");
+  });
+});
+
+it("joins split name columns, as Google Classroom and SLU rosters export them", () => {
+  const rows = parseImportFile(
+    csv(
+      "Last Name,First Name,Middle Name,Student ID,Email Address\nDela Cruz,Juan,Santos,2230001,2230001@slu.edu.ph\n"
+    )
+  );
+  expect(rows[0].data).toEqual({
+    fullName: "Dela Cruz, Juan Santos",
+    studentNumber: "2230001",
+    email: "2230001@slu.edu.ph",
+  });
+});
+
+it("reads ñ and é from a CSV without a BOM", () => {
+  expect(parseImportFile(csv('Name,Email\n"Peñaflor, José",1@slu.edu.ph\n'))[0].data.fullName).toBe(
+    "Peñaflor, José"
+  );
+});
+
+it("never lets a blank repeated column wipe a filled one", () => {
+  expect(parseImportFile(csv("Name,Name,Email\nAna Cruz,,1@slu.edu.ph\n"))[0].data.fullName).toBe(
+    "Ana Cruz"
+  );
+});
+
+it("leaves Section and Course alone, so the picked class group and its program apply", () => {
+  const data = parseImportFile(
+    csv("Email,Section,Course\n1@slu.edu.ph,9405A,BS Information Technology\n")
+  )[0].data;
+  expect(data).toEqual({
+    email: "1@slu.edu.ph",
+    Section: "9405A",
+    Course: "BS Information Technology",
   });
 });

@@ -10,7 +10,7 @@ import { assertCanAccessStudent, ForbiddenError } from "@/lib/services/accounts/
 import { calculateRenderedHours } from "@/lib/services/attendance/attendanceService";
 import { CompanyStateError } from "@/lib/services/predeployment/companyService";
 import { history } from "@/lib/utils/automaticDeductions";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { hteEvaluationSchema, OBLIGATIONS, QUALITY } from "@/lib/validators/hteEvaluation";
 
 type ActingUser = { id: string; role: Role };
@@ -197,7 +197,7 @@ export async function getOwnEvaluationForm(studentProfileId: string, actingUser:
     select: {
       fullName: true,
       internshipStartDate: true,
-      user: { select: { email: true } },
+      user: { select: { email: true, fullName: true } },
       companyEvaluation: {
         select: {
           obligations: true,
@@ -216,7 +216,7 @@ export async function getOwnEvaluationForm(studentProfileId: string, actingUser:
   if (!profile || !evaluation) return null;
   const weeks = profile.weeklyReports;
   return {
-    name: profile.fullName?.trim() || displayNameFromEmail(profile.user.email),
+    name: studentName(profile),
     email: profile.user.email,
     company: evaluation.company,
     // Dates of internship: the start date on record (else the first report week) to the last report week.
