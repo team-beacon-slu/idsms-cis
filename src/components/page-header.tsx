@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 // Every screen's title row: a noun h1, one line about the data (the finding or the
@@ -9,6 +12,7 @@ export function PageHeader({
   actions,
   hero = false,
   greeting,
+  back,
   children,
 }: {
   title: string;
@@ -17,6 +21,8 @@ export function PageHeader({
   hero?: boolean;
   /** Hero only: a line above the title ("Good evening, Danielle"). */
   greeting?: string;
+  /** A "‹ Back to …" link above the title, on every detail or sub-page. */
+  back?: { href: string; label: string };
   children?: React.ReactNode;
 }) {
   if (hero) {
@@ -33,29 +39,40 @@ export function PageHeader({
               <p className="mt-2 max-w-3xl text-[15px] text-white/85">{description}</p>
             )}
           </div>
-          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+          {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">{actions}</div>}
         </div>
         {children && <div className="relative mt-6">{children}</div>}
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight text-brand-900 sm:text-[30px]">
-          {title}
-        </h1>
-        <span
-          aria-hidden="true"
-          className={cn(
-            "mt-2 block h-1 w-12 rounded-full bg-gradient-to-r from-brand-600 to-beacon-light"
+    <div className="space-y-3">
+      {back && (
+        <Link
+          href={back.href}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors duration-200 hover:text-brand-900"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {back.label}
+        </Link>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight text-brand-900 sm:text-[30px]">
+            {title}
+          </h1>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "mt-2 block h-1 w-12 rounded-full bg-gradient-to-r from-brand-600 to-beacon-light"
+            )}
+          />
+          {description && (
+            <p className="mt-2.5 max-w-3xl text-[15px] text-muted-foreground">{description}</p>
           )}
-        />
-        {description && (
-          <p className="mt-2.5 max-w-3xl text-[15px] text-muted-foreground">{description}</p>
-        )}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }

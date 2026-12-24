@@ -45,9 +45,10 @@ export async function POST(req: NextRequest) {
     // A class group column names sections; match them case-insensitively.
     const groups = await prisma.classGroup.findMany({
       where: { deletedAt: null },
-      select: { id: true, name: true },
+      select: { id: true, name: true, program: true },
     });
     const groupId = new Map(groups.map((g) => [g.name.trim().toUpperCase(), g.id]));
+    const groupProgram = new Map(groups.map((g) => [g.id, g.program]));
 
     for (const parsedRow of parsedRows) {
       const validation = bulkImportRowSchema.safeParse(parsedRow.data);
@@ -64,9 +65,18 @@ export async function POST(req: NextRequest) {
         });
         continue;
       }
+      // No program column: the class group's program (a group is one program).
+      const program = validation.data.program ?? groupProgram.get(rowGroupId ?? classGroupId);
+      if (!program) {
+        rowErrors.push({
+          rowNumber: parsedRow.rowNumber,
+          issues: [{ path: ["program"], message: "Add a program (BSIT, BSCS or BMMA)" }],
+        });
+        continue;
+      }
       validRows.push({
         rowNumber: parsedRow.rowNumber,
-        row: validation.data,
+        row: { ...validation.data, program },
         classGroupId: rowGroupId,
       });
     }

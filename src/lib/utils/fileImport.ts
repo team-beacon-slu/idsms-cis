@@ -6,6 +6,25 @@ export interface ParsedRow {
   data: Record<string, string>;
 }
 
+// Class lists say "Student Number", "Email Address" or "Name"; any spelling maps to the field.
+const HEADERS: Record<string, string> = {
+  studentnumber: "studentNumber",
+  studentno: "studentNumber",
+  idnumber: "studentNumber",
+  idno: "studentNumber",
+  email: "email",
+  emailaddress: "email",
+  program: "program",
+  course: "program",
+  classgroup: "classGroup",
+  section: "classGroup",
+  fullname: "fullName",
+  name: "fullName",
+  studentname: "fullName",
+  requiredhours: "requiredHours",
+};
+const fieldFor = (header: string) => HEADERS[header.toLowerCase().replace(/[^a-z]/g, "")] ?? header;
+
 export function parseImportFile(buffer: Buffer): ParsedRow[] {
   const workbook = XLSX.read(buffer, { type: "buffer" });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -14,5 +33,8 @@ export function parseImportFile(buffer: Buffer): ParsedRow[] {
     raw: false,
   });
 
-  return rows.map((data, index) => ({ rowNumber: index + 2, data }));
+  return rows.map((data, index) => ({
+    rowNumber: index + 2,
+    data: Object.fromEntries(Object.entries(data).map(([k, v]) => [fieldFor(k), v])),
+  }));
 }

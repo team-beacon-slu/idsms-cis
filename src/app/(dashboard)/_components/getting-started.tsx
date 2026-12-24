@@ -79,7 +79,7 @@ export function stepsFor(role: string, studentProfileId?: string): Step[] {
         {
           label: "Import students",
           detail: "Accounts for the semester's interns.",
-          href: "/users/import",
+          href: "/users/import?mode=file",
         },
       ];
     default:

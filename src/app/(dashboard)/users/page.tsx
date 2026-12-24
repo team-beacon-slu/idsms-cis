@@ -100,12 +100,19 @@ export default async function UsersPage(props: {
         title="Users"
         description="Accounts, roles and access across the cluster."
         actions={
-          <Button asChild className="cursor-pointer">
-            <Link href="/users/import" className="gap-2">
-              <Upload className="size-4" aria-hidden="true" />
-              Bulk import students
-            </Link>
-          </Button>
+          <>
+            {isSuperAdmin && (
+              <Button asChild variant="outline">
+                <Link href="#new-staff">Add staff</Link>
+              </Button>
+            )}
+            <Button asChild>
+              <Link href="/users/import">
+                <Upload aria-hidden="true" />
+                Add students
+              </Link>
+            </Button>
+          </>
         }
       />
 
@@ -224,12 +231,15 @@ export default async function UsersPage(props: {
       </section>
 
       {isSuperAdmin && (
-        <Card>
+        <Card id="new-staff" className="scroll-mt-6">
           <CardHeader>
             <CardTitle>New staff account</CardTitle>
             <CardDescription>
-              Faculty advisers, coordinators and admins. Students are added by importing the class
-              list.
+              Faculty advisers, coordinators and admins. Students are added with{" "}
+              <Link href="/users/import" className="font-medium text-foreground underline">
+                Add students
+              </Link>
+              .
             </CardDescription>
           </CardHeader>
           <CardContent>

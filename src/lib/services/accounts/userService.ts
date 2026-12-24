@@ -598,7 +598,7 @@ export interface BulkImportInputRow {
   // recomputed from the array index here without misreporting which
   // spreadsheet row a result actually corresponds to.
   rowNumber: number;
-  row: BulkImportRow;
+  row: BulkImportRow & { program: Program };
   classGroupId?: string; // from the row's class group column; else the import's group
 }
 
@@ -630,6 +630,7 @@ export async function previewBulkImport(
     numbers.add(row.studentNumber);
     return {
       rowNumber,
+      fullName: row.fullName ?? null,
       studentNumber: row.studentNumber,
       email: row.email,
       status: reason ? "skipped" : "created",
@@ -679,6 +680,7 @@ export async function completeOwnStudentProfile(
       select: {
         role: true,
         privacyConsentVersion: true,
+        fullName: true,
         studentProfile: { select: { id: true } },
       },
     }),
@@ -716,6 +718,8 @@ export async function completeOwnStudentProfile(
         classGroupId: group.id,
         semesterId: semester.id,
         requiredHours,
+        // The Google name sits on the account; reports read the profile's name.
+        fullName: user.fullName?.trim() || null,
       });
       await logEvent(
         {
@@ -793,6 +797,7 @@ export async function bulkImportStudents(
             hashedPassword,
             role: Role.STUDENT_INTERN,
             mustResetPassword: true,
+            fullName: row.fullName ?? null,
           },
         });
 
@@ -800,6 +805,7 @@ export async function bulkImportStudents(
           userId: user.id,
           studentNumber: row.studentNumber,
           program: row.program,
+          fullName: row.fullName ?? null,
           classGroupId: rowGroupId,
           semesterId,
           requiredHours,
@@ -822,6 +828,7 @@ export async function bulkImportStudents(
 
       results.push({
         rowNumber,
+        fullName: row.fullName ?? null,
         studentNumber: row.studentNumber,
         email: row.email,
         status: outcome.status,
@@ -831,6 +838,7 @@ export async function bulkImportStudents(
     } catch (error) {
       results.push({
         rowNumber,
+        fullName: row.fullName ?? null,
         studentNumber: row.studentNumber,
         email: row.email,
         status: "skipped",
