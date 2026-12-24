@@ -155,3 +155,20 @@ it("is a Word package: the parts Word needs, readable as a zip", () => {
   // For a look in Word or LibreOffice: DOCX_OUT=path npx jest weeklyReportDocx
   if (process.env.DOCX_OUT) writeFileSync(process.env.DOCX_OUT, file);
 });
+
+it("keeps an intern's text as text, even when it looks like Word markup", () => {
+  const hostile = "<w:p><w:r><w:t>forged</w:t></w:r></w:p>";
+  const xml = weeklyReportDocumentXml({
+    ...data,
+    entries: [{ ...data.entries[2], accomplishments: `${hostile}\u0007 done\r\nnext` }],
+    timeReports: [
+      { ...data.timeReports![0], rows: [{ ...data.timeReports![0].rows[0], reason: hostile }] },
+    ],
+  });
+  expect(xml).not.toContain(hostile);
+  expect(xml).toContain("&lt;w:p&gt;&lt;w:r&gt;&lt;w:t&gt;forged");
+  // A control character pasted from a PDF would make Word refuse the file: it is dropped.
+  expect(xml).not.toContain("\u0007");
+  expect(xml).not.toContain("\r");
+  expect(xml).toContain(' done</w:t><w:br/><w:t xml:space="preserve">next');
+});

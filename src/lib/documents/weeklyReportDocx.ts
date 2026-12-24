@@ -26,8 +26,17 @@ const CONTENT = PAGE.w - 2 * PAGE.side; // 10512
 const GRID = [2304, 3024, 1800, CONTENT - 2304 - 3024 - 1800]; // date, times, hours, work
 const SECTION = [1700, 2300, 1600, 3904]; // a 6.6 in time-report table (9504)
 
+// XML 1.0 forbids most control characters and lone surrogates; one pasted from a PDF would
+// make Word refuse the whole file, so they are dropped before escaping.
+const ILLEGAL_XML =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  s
+    .replace(ILLEGAL_XML, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 type RunStyle = {
   b?: boolean;
@@ -49,7 +58,7 @@ function run(text: string, st: RunStyle = {}): string {
     st.sz ? `<w:sz w:val="${st.sz}"/><w:szCs w:val="${st.sz}"/>` : "",
   ].join("");
   const body = text
-    .split("\n")
+    .split(/\r?\n/)
     .map((line) => `<w:t xml:space="preserve">${esc(line)}</w:t>`)
     .join("<w:br/>");
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}${body}</w:r>`;
@@ -63,7 +72,16 @@ type ParaStyle = {
   keepNext?: boolean;
 };
 
-function para(runs: string | string[], st: ParaStyle = {}): string {
+// A paragraph this file built. Cells take plain text (always escaped) or these, never a
+// string that merely looks like markup: an intern's text starting "<w:p>" stays text.
+class Para {
+  constructor(readonly xml: string) {}
+  toString() {
+    return this.xml;
+  }
+}
+
+function para(runs: string | string[], st: ParaStyle = {}): Para {
   const props = [
     st.keepNext ? "<w:keepNext/>" : "",
     `<w:spacing w:before="${st.before ?? 0}" w:after="${st.after ?? 0}"/>`,
@@ -72,20 +90,23 @@ function para(runs: string | string[], st: ParaStyle = {}): string {
       ? `<w:jc w:val="${st.align === "right" ? "right" : "center"}"/>`
       : "",
   ].join("");
-  return `<w:p><w:pPr>${props}</w:pPr>${Array.isArray(runs) ? runs.join("") : runs}</w:p>`;
+  return new Para(
+    `<w:p><w:pPr>${props}</w:pPr>${Array.isArray(runs) ? runs.join("") : runs}</w:p>`
+  );
 }
 
 const NO_BORDERS =
   '<w:tcBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tcBorders>';
 
 function cell(
-  content: string | string[],
+  content: string | Para | Para[],
   width: number,
   opts: { span?: number; borderless?: boolean; center?: boolean } = {}
 ): string {
-  const paras = (Array.isArray(content) ? content : [content]).map((c) =>
-    c.startsWith("<w:p>") ? c : para(run(c), { align: opts.center ? "center" : "left" })
-  );
+  const paras =
+    typeof content === "string"
+      ? [para(run(content), { align: opts.center ? "center" : "left" })]
+      : [content].flat();
   return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${opts.span ? `<w:gridSpan w:val="${opts.span}"/>` : ""}${opts.borderless ? NO_BORDERS : ""}</w:tcPr>${paras.join("") || "<w:p/>"}</w:tc>`;
 }
 
