@@ -12,7 +12,7 @@ import {
   listMoaRecordsForCompany,
 } from "@/lib/services/predeployment/companyService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
 import {
@@ -237,7 +237,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                           />
                           <Link
                             href={`/companies/${company.id}/moa/new?renew=${moa.id}`}
-                            className="text-sm text-primary underline-offset-2 hover:underline"
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
                           >
                             Renew
                           </Link>

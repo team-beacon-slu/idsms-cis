@@ -15,9 +15,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { ChevronDown, ClipboardCheck, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { BatchPrintButton } from "@/components/batch-print-button";
 import { isAwaitingReview } from "@/lib/services/reports/weeklyReportService";
 import { requestsAwaitingReviewByStudent } from "@/lib/services/dashboards/attentionService";
@@ -110,18 +111,42 @@ export default async function MyStudentsPage() {
                   Open class checklist
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="gap-1.5">
-                <a href="/api/compliance/export" download>
+              {/* Two Excel files, one button: fewer look-alike buttons in the header. */}
+              <details className="group relative">
+                <summary
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "list-none gap-1.5 [&::-webkit-details-marker]:hidden"
+                  )}
+                >
                   <Download className="size-4" aria-hidden="true" />
                   Export to Excel
-                </a>
-              </Button>
-              <Button asChild variant="outline" className="gap-1.5">
-                <a href="/api/compliance/weekly-summary" download>
-                  <Download className="size-4" aria-hidden="true" />
-                  Export weekly summary
-                </a>
-              </Button>
+                  <ChevronDown
+                    className="size-3.5 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <ul className="absolute right-0 z-20 mt-1 w-60 rounded-md border border-border bg-popover p-1 shadow-md">
+                  <li>
+                    <a
+                      href="/api/compliance/export"
+                      download
+                      className="block rounded px-3 py-2 text-sm hover:bg-muted"
+                    >
+                      Roster and progress
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/api/compliance/weekly-summary"
+                      download
+                      className="block rounded px-3 py-2 text-sm hover:bg-muted"
+                    >
+                      Weekly report summary
+                    </a>
+                  </li>
+                </ul>
+              </details>
               <BatchPrintButton
                 interns={students.map((s) => ({
                   id: s.id,
@@ -142,13 +167,16 @@ export default async function MyStudentsPage() {
               are skipped.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {Array.from(groupNames).map(([id, name]) => (
-              <div key={id} className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">{name}</span>
-                <BulkEndorsementButton classGroupId={id} classGroupName={name} />
-              </div>
-            ))}
+          <CardContent>
+            {/* One row per class: its name left, its button at the right edge. */}
+            <ul className="divide-y divide-border">
+              {Array.from(groupNames).map(([id, name]) => (
+                <li key={id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="text-sm font-medium text-foreground">{name}</span>
+                  <BulkEndorsementButton classGroupId={id} classGroupName={name} />
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       )}

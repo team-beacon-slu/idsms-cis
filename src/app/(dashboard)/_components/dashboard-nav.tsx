@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { signOut } from "next-auth/react";
 // Type-only: a value import would ship Prisma's browser bundle (~50 KB) with the sidebar.
 import type { Role } from "@prisma/client";
@@ -290,6 +291,7 @@ export function DashboardNav({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [rail, setRail] = useState(initialCollapsed);
   const groups = getNavGroups(role, studentProfileId);
   const close = () => setMobileOpen(false);
@@ -348,6 +350,7 @@ export function DashboardNav({
         </Link>
         <button
           type="button"
+          ref={menuButton}
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation menu"
           aria-expanded={mobileOpen}
@@ -357,28 +360,34 @@ export function DashboardNav({
         </button>
       </header>
 
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-sidebar md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation"
-        >
-          <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-            <Brand compact />
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close navigation menu"
-              className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/75 hover:bg-sidebar-accent"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          </div>
-          <NavLinks groups={groups} pathname={pathname} onNavigate={close} />
-          <DrawerAccount name={name} role={role} pathname={pathname} onNavigate={close} />
-        </div>
-      )}
+      {/* Radix moves focus in, keeps it there, closes on Escape and returns focus to the
+          menu button: the home-made overlay did none of that (UX audit 24 Dec). */}
+      <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            // The menu button sits outside the dialog, so Radix can't find it on its own.
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              menuButton.current?.focus();
+            }}
+            className="fixed inset-0 z-50 flex flex-col bg-sidebar md:hidden"
+          >
+            <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
+            <div className="flex h-14 items-center border-b border-sidebar-border px-4">
+              <Brand compact />
+              <DialogPrimitive.Close
+                aria-label="Close navigation menu"
+                className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/75 hover:bg-sidebar-accent"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </DialogPrimitive.Close>
+            </div>
+            <NavLinks groups={groups} pathname={pathname} onNavigate={close} />
+            <DrawerAccount name={name} role={role} pathname={pathname} onNavigate={close} />
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </>
   );
 }

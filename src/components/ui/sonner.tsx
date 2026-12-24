@@ -12,6 +12,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // 4 s (the default) was too short to read a two-line error (UX audit 24 Dec).
+      duration={6000}
       toastOptions={{
         classNames: {
           toast:

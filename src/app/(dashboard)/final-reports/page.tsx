@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { displayName } from "@/lib/utils/displayName";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Final reports" };
 
@@ -46,7 +47,7 @@ export default async function FinalReportsQueuePage() {
                   </div>
                   <Link
                     href={`/students/${r.studentProfileId}/final-report`}
-                    className="text-sm text-primary underline"
+                    className={buttonVariants({ size: "sm" })}
                   >
                     Review
                   </Link>

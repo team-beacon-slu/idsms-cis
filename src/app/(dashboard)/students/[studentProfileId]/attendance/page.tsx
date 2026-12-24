@@ -46,6 +46,8 @@ import { listDisputes } from "@/lib/services/conduct/disputeService";
 import { tallyDeductions } from "@/lib/utils/deductionMatrix";
 import type { Metadata } from "next";
 import { formatHrsMins } from "@/lib/utils/timeMath";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Attendance" };
 
@@ -281,7 +283,7 @@ export default async function AttendancePage(props: {
             </div>
             <Link
               href={`/students/${params.studentProfileId}/leave-requests`}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-primary transition-colors duration-200 hover:bg-accent"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
             >
               <CalendarClock className="size-3.5" aria-hidden="true" />
               See all
