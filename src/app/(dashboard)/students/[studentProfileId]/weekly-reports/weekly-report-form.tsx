@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, CalendarPlus, Check, Eye, Plus, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -1135,7 +1135,7 @@ export function WeeklyReportForm({
             disabled={isPending}
             onChange={(e) => setFirstDay(e.target.value)}
             aria-describedby={`first-day-help-${weeklyReportId}`}
-            className="flex h-9 cursor-pointer rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed"
+            className={cn(selectClassName, "w-auto")}
           >
             {Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart, i))).map((key) => (
               <option key={key} value={key}>
@@ -1439,7 +1439,7 @@ export function WeeklyReportForm({
                           value={row.proofType}
                           disabled={isPending}
                           onChange={(e) => updateRow(entry.id, { proofType: e.target.value })}
-                          className="flex h-9 w-64 max-w-full cursor-pointer rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed"
+                          className={cn(selectClassName, "w-64 max-w-full")}
                         >
                           <option value="">Choose...</option>
                           {Object.entries(PROOF_LABEL).map(([v, label]) => (

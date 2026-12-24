@@ -63,7 +63,10 @@ export default async function MyStudentsPage() {
               semesterId: g.semesterId,
             })),
           },
-          include: { user: { select: { email: true } }, company: { select: { name: true } } },
+          include: {
+            user: { select: { email: true, fullName: true } },
+            company: { select: { name: true } },
+          },
           orderBy: { studentNumber: "asc" },
         });
   // Panel (final defense): interns newly assigned (added in the last 14 days) are listed first
@@ -122,7 +125,7 @@ export default async function MyStudentsPage() {
               <BatchPrintButton
                 interns={students.map((s) => ({
                   id: s.id,
-                  name: displayName({ fullName: s.fullName, email: s.user.email }),
+                  name: displayName({ fullName: s.fullName, email: s.user.email, user: s.user }),
                 }))}
               />
             </div>
@@ -168,7 +171,11 @@ export default async function MyStudentsPage() {
                     prefetch={false}
                     className="min-w-0 font-medium break-words text-foreground underline-offset-4 hover:underline"
                   >
-                    {displayName({ fullName: student.fullName, email: student.user.email })}
+                    {displayName({
+                      fullName: student.fullName,
+                      email: student.user.email,
+                      user: student.user,
+                    })}
                   </Link>
                   {isNewlyAssigned(student.createdAt) && <NewBadge />}
                   <WaitingBadge count={waiting.get(student.id) ?? 0} />
@@ -209,7 +216,11 @@ export default async function MyStudentsPage() {
                         prefetch={false}
                         className="block font-medium text-foreground underline-offset-4 hover:underline"
                       >
-                        {displayName({ fullName: student.fullName, email: student.user.email })}
+                        {displayName({
+                          fullName: student.fullName,
+                          email: student.user.email,
+                          user: student.user,
+                        })}
                       </Link>
                       <span className="block text-xs text-muted-foreground">
                         {student.studentNumber}

@@ -6,11 +6,10 @@ import { toast } from "sonner";
 import { Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const selectClass =
-  "h-9 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+const selectClass = selectClassName;
 
 type Option = { id: string; label: string };
 

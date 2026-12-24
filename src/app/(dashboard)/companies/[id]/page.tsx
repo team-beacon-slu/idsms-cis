@@ -46,6 +46,8 @@ import {
   REPLY_EDITORS,
 } from "@/lib/services/predeployment/companyEvaluationService";
 import { displayName } from "@/lib/utils/displayName";
+import type { Metadata } from "next";
+import { BackLink } from "@/components/page-header";
 
 const STAFF_ROLES: Role[] = [Role.FACULTY_ADVISER, Role.DEPARTMENT_COORDINATOR, Role.SUPER_ADMIN];
 
@@ -103,6 +105,8 @@ function VerificationPill({ isVerified }: { isVerified: boolean }) {
   );
 }
 
+export const metadata: Metadata = { title: "Company" };
+
 export default async function CompanyDetailPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const user = await requireUserPage();
@@ -137,6 +141,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
 
   return (
     <div className="space-y-6">
+      <BackLink href="/companies" label="Companies" />
       <Card>
         <CardHeader>
           <CardTitle as="div" className="flex flex-wrap items-center gap-2">

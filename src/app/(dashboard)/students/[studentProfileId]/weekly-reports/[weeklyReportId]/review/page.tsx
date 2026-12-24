@@ -26,10 +26,13 @@ import { AiNotesBeside } from "@/components/ai/ai-notes-beside";
 import { hintTrackRecords } from "@/lib/ai/jobs";
 import { getReviewQueue, queueReasons } from "@/lib/ai/reviewQueue";
 import { displayName } from "@/lib/utils/displayName";
+import type { Metadata } from "next";
 
 // Ownership note (pre-flight fix): a role check alone isn't enough — a
 // Faculty Adviser must also be assigned to this specific student (same
 // FacultyClassGroup rule every other review surface in this plan enforces).
+export const metadata: Metadata = { title: "Review weekly report" };
+
 export default async function WeeklyReportReviewPage(props: {
   params: Promise<{ studentProfileId: string; weeklyReportId: string }>;
 }) {
@@ -59,7 +62,12 @@ export default async function WeeklyReportReviewPage(props: {
   const [student, weekNo] = await Promise.all([
     prisma.studentProfile.findUnique({
       where: { id: params.studentProfileId },
-      select: { fullName: true, studentNumber: true, internshipStartDate: true },
+      select: {
+        fullName: true,
+        studentNumber: true,
+        internshipStartDate: true,
+        user: { select: { fullName: true } },
+      },
     }),
     weekNumberOf(params.studentProfileId, report!.weekStart),
   ]);

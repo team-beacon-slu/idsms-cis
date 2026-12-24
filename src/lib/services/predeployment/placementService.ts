@@ -235,7 +235,9 @@ export async function changeSupervisor(
   if (!placement) throw new PlacementStateError("That placement no longer exists");
   await assertCanAccessStudent(actingUser, placement.studentProfileId);
   if (placement.endedOn) {
-    throw new PlacementStateError("This placement has ended; record the change at your current company");
+    throw new PlacementStateError(
+      "This placement has ended; record the change at your current company"
+    );
   }
   if (data.effectiveFrom < placement.startedOn) {
     throw new PlacementStateError("The change can't be before you started at this company");
@@ -327,6 +329,7 @@ export async function listPlacementsForCompany(companyId: string) {
           fullName: true,
           studentNumber: true,
           semester: { select: { name: true } },
+          user: { select: { fullName: true } },
         },
       },
     },

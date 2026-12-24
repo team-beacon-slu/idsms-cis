@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatHrsMins } from "@/lib/utils/timeMath";
@@ -48,8 +48,7 @@ export interface ConductCardData {
   }>; // newest first
 }
 
-const SELECT_CLASS =
-  "flex h-9 w-full cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm disabled:cursor-not-allowed";
+const SELECT_CLASS = selectClassName;
 const REASON_LABEL: Record<string, string> = {
   HTE_ATTESTED_DOCUMENTATION: "HTE-attested documentation",
   BEYOND_INTERN_CONTROL: "Beyond the intern's control",

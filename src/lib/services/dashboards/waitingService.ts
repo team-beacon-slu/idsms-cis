@@ -14,8 +14,17 @@ import { NOT_REPORTED_WHERE } from "@/lib/services/attendance/reportedTimeRecord
 
 export type WaitingItem = { key: string; intern: string; what: string; href: string };
 
-const internName = (p: { fullName: string | null; studentNumber: string | null }) => displayName(p);
-const profileSelect = { id: true, fullName: true, studentNumber: true } as const;
+const internName = (p: {
+  fullName: string | null;
+  studentNumber: string | null;
+  user: { fullName: string | null };
+}) => displayName(p);
+const profileSelect = {
+  id: true,
+  fullName: true,
+  studentNumber: true,
+  user: { select: { fullName: true } },
+} as const;
 
 const REQUEST_LABEL: Record<string, string> = {
   ABSENCE: "Leave",

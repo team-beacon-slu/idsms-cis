@@ -262,7 +262,7 @@ export async function notifySubmittedForReview(args: {
         : getDepartmentStaffIds(),
       prisma.studentProfile.findUnique({
         where: { id: args.studentProfileId },
-        select: { fullName: true, studentNumber: true },
+        select: { fullName: true, studentNumber: true, user: { select: { fullName: true } } },
       }),
     ]);
     if (userIds.length === 0) return;

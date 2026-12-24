@@ -199,7 +199,7 @@ export async function getComplianceRows(
       companyId: true,
       requiredHours: true,
       startBeforeMoaAllowed: true,
-      user: { select: { email: true } },
+      user: { select: { email: true, fullName: true } },
       classGroup: { select: { name: true, classType: true } },
       company: { select: { name: true, ...PARTNER_SELECT } },
       checklistItems: {
@@ -298,7 +298,8 @@ export async function getComplianceRows(
     return {
       studentProfileId: s.id,
       studentNumber: s.studentNumber,
-      fullName: s.fullName,
+      // The sign-in name stands in until the profile has one (also the Excel "Name" column).
+      fullName: s.fullName?.trim() || s.user.fullName?.trim() || null,
       email: s.user.email,
       program: s.program,
       classGroupId: s.classGroupId,
@@ -351,6 +352,7 @@ export async function getWeeklySummaryRows(
       fullName: true,
       program: true,
       classGroup: { select: { name: true } },
+      user: { select: { fullName: true } },
       weeklyReports: {
         where: { weekStart },
         select: {
@@ -374,7 +376,7 @@ export async function getWeeklySummaryRows(
 
     return {
       studentNumber: s.studentNumber,
-      fullName: s.fullName,
+      fullName: s.fullName?.trim() || s.user.fullName?.trim() || null,
       program: s.program,
       classGroup: s.classGroup.name,
       state: reportState(report),

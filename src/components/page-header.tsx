@@ -47,15 +47,7 @@ export function PageHeader({
   }
   return (
     <div className="space-y-3">
-      {back && (
-        <Link
-          href={back.href}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors duration-200 hover:text-brand-900"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {back.label}
-        </Link>
-      )}
+      {back && <BackLink {...back} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight text-brand-900 sm:text-[30px]">
@@ -74,5 +66,18 @@ export function PageHeader({
         {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">{actions}</div>}
       </div>
     </div>
+  );
+}
+
+// One look for every "back" link, so a page without a header can still offer the way back.
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 transition-colors duration-200 hover:text-brand-900"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      {label}
+    </Link>
   );
 }

@@ -287,7 +287,7 @@ export async function listFinalReportsAwaitingReview(viewer?: ActingUser) {
           studentNumber: true,
           fullName: true,
           program: true,
-          user: { select: { email: true } },
+          user: { select: { email: true, fullName: true } },
         },
       },
     },

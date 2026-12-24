@@ -1,6 +1,8 @@
 import { Program } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import type { ComplianceStatus } from "@/lib/services/dashboards/complianceService";
+import { selectClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export const STATUS_OPTIONS: Array<{ value: ComplianceStatus; label: string }> = [
   { value: "NOT_DEPLOYED", label: "Not deployed" },
@@ -9,8 +11,7 @@ export const STATUS_OPTIONS: Array<{ value: ComplianceStatus; label: string }> =
   { value: "COMPLETED", label: "Completed" },
 ];
 
-const selectClass =
-  "h-9 max-w-full min-w-40 cursor-pointer rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+const selectClass = cn(selectClassName, "w-auto max-w-full min-w-40");
 
 export interface SemesterOption {
   id: string;

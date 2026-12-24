@@ -31,10 +31,12 @@ export function displayName(person: {
   fullName?: string | null;
   studentName?: string | null;
   studentNumber?: string | null;
+  user?: { fullName?: string | null } | null; // a student's sign-in name, when the profile has none
 }): string {
   return (
     person.studentName?.trim() ||
     person.fullName?.trim() ||
+    person.user?.fullName?.trim() ||
     person.studentNumber?.trim() ||
     person.email ||
     "An intern"

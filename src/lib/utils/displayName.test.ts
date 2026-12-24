@@ -61,3 +61,12 @@ describe("studentName", () => {
     );
   });
 });
+
+it("displayName shows a student's sign-in name before their number", () => {
+  expect(
+    displayName({ fullName: null, studentNumber: "2225016", user: { fullName: "Ana Cruz" } })
+  ).toBe("Ana Cruz");
+  expect(displayName({ fullName: null, studentNumber: "2225016", user: { fullName: null } })).toBe(
+    "2225016"
+  );
+});

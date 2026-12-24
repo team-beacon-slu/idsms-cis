@@ -34,7 +34,7 @@ export default async function ClassChecklistPage() {
           id: true,
           fullName: true,
           studentNumber: true,
-          user: { select: { email: true } },
+          user: { select: { email: true, fullName: true } },
           checklistItems: {
             where: { archivedAt: null },
             select: {

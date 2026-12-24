@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -140,7 +140,7 @@ export default async function UsersPage(props: {
               id="user-role"
               name="role"
               defaultValue={role ?? ""}
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm sm:w-56"
+              className={cn(selectClassName, "sm:w-56")}
             >
               <option value="">All roles</option>
               {ROLE_OPTIONS.map((o) => (

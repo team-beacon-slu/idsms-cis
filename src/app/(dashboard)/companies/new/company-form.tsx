@@ -11,7 +11,7 @@ import { createCompanySchema } from "@/lib/validators/company";
 import { WORK_MODALITY_LABEL } from "@/lib/utils/labels";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -137,11 +137,7 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
           </div>
           <div className="space-y-2">
             <Label htmlFor="workModality">Work setup</Label>
-            <select
-              id="workModality"
-              {...register("workModality")}
-              className="flex h-9 w-full cursor-pointer rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
-            >
+            <select id="workModality" {...register("workModality")} className={selectClassName}>
               {WORK_MODALITIES.map((modality) => (
                 <option key={modality} value={modality}>
                   {WORK_MODALITY_LABEL[modality]}

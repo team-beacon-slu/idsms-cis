@@ -35,6 +35,8 @@ import { DataRequestActions } from "./data-request-actions";
 import { ExportCard } from "./export-card";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
+import { selectClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Export center" };
 
@@ -126,7 +128,7 @@ export default async function ExportCenterPage(props: {
             id="export-semester"
             name="semesterId"
             defaultValue={chosen}
-            className="flex h-9 cursor-pointer rounded-md border border-input bg-background px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            className={cn(selectClassName, "w-auto")}
           >
             <option value="all">All semesters</option>
             {semesterOptions.map((s) => (

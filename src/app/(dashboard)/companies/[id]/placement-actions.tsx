@@ -4,13 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendJson } from "@/lib/utils/sendJson";
 
-const SELECT =
-  "flex h-9 w-full cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm";
+const SELECT = selectClassName;
 
 // The intern's notification of retraction (SLU guidelines IV.1.e): their last day and why.
 export function RetractionForm({ studentProfileId }: { studentProfileId: string }) {

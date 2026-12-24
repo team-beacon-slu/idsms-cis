@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendJson } from "@/lib/utils/sendJson";
 import type { getAiPanel } from "@/lib/ai/jobs";
@@ -82,7 +82,7 @@ function ConnectionFields({
               id={`${slot}-provider`}
               value={c.provider}
               onChange={(e) => set({ provider: e.target.value as AiConnection["provider"] })}
-              className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
+              className={selectClassName}
             >
               <option value="gemini">Gemini API</option>
               <option value="openai">OpenAI-compatible (Ollama, vLLM, Groq, OpenRouter…)</option>
