@@ -33,6 +33,13 @@ const props = {
 const accomplishments = () =>
   screen.getByPlaceholderText("List the work you accomplished this day");
 const accomplishmentsBox = (id: string) => document.getElementById(`acc-${id}`);
+// Turn-in is for after Google Classroom: the intern ticks that first.
+const classroomBox = () =>
+  screen.getByRole("checkbox", { name: "I uploaded the signed copy to Google Classroom" });
+function turnIn() {
+  if (!(classroomBox() as HTMLInputElement).checked) fireEvent.click(classroomBox());
+  fireEvent.click(screen.getByRole("button", { name: /Turn in to adviser/ }));
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -105,7 +112,7 @@ it("marks every day that needs fixing on Submit and scrolls to the first", async
   Element.prototype.scrollIntoView = scroll;
   render(<WeeklyReportForm {...props} entries={week} editable />);
 
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
 
   // One error summary with a link per day, each field flagged and tied to its message.
   const summary = screen.getByRole("alert");
@@ -125,7 +132,7 @@ it("marks every day that needs fixing on Submit and scrolls to the first", async
 it("clears a day's error once the intern edits it", () => {
   Element.prototype.scrollIntoView = jest.fn();
   render(<WeeklyReportForm {...props} entries={week} editable />);
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
 
   fireEvent.change(timeIn("tue"), { target: { value: "08:00" } });
 
@@ -144,7 +151,7 @@ it("flags a missing reason for delay on a late report next to the box", () => {
   render(
     <WeeklyReportForm {...props} weekEnd="2026-10-25T00:00:00.000Z" entries={[filled]} editable />
   );
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
 
   const box = document.getElementById("delay-wr-1");
   expect(box).toHaveAttribute("aria-invalid", "true");
@@ -217,7 +224,7 @@ it("won't take a row with only one of its two times", () => {
   Element.prototype.scrollIntoView = jest.fn();
   render(<WeeklyReportForm {...props} entries={[entry]} editable shift={shift} />);
   fireEvent.change(timeOut2("e-1"), { target: { value: "" } });
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
 
   expect(screen.getByRole("alert")).toHaveTextContent("Enter both the PM Time In and Time Out");
   expect(timeOut2("e-1")).toHaveAttribute("aria-invalid", "true");
@@ -274,7 +281,7 @@ it("won't submit an early leave without a reason, and says so on that day", () =
   render(<WeeklyReportForm {...props} entries={written} editable shift={shift} />);
   fireEvent.change(timeOut("wed"), { target: { value: "15:00" } });
 
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
 
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Wed, Oct 21: Give remarks for the under time (at least 10 characters)"
@@ -298,7 +305,7 @@ it("asks for remarks on a late arrival, as on the template's under time report",
   fireEvent.change(timeIn("e-1"), { target: { value: "08:30" } }); // 30 minutes late
 
   expect(screen.getByText("Report on UNDER TIME Hours")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
   expect(screen.getByRole("alert")).toHaveTextContent("Give remarks for the under time");
 });
 
@@ -310,11 +317,11 @@ it("an absent day asks why and for the proof, with no times or accomplishments",
 
   expect(timeIn("e-1")).toBeNull();
   expect(accomplishmentsBox("e-1")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
   expect(screen.getByRole("alert")).toHaveTextContent("Say why you were absent");
 
   fireEvent.change(reasonBox("e-1"), { target: { value: "Fever, saw a doctor" } });
-  fireEvent.click(screen.getByRole("button", { name: /Submit and generate PDF/ }));
+  turnIn();
   expect(screen.getByRole("alert")).toHaveTextContent("Choose the proof you'll upload");
 });
 
@@ -366,4 +373,29 @@ it("lists Monday to Friday for a Mon–Thu schedule: Friday is a day off that ca
   ).toBeInTheDocument();
   expect(screen.queryByText(/Oct 24/)).toBeNull(); // Saturday: only when worked
   expect(screen.getAllByRole("region")).toHaveLength(4); // one section per reported day
+});
+
+it("keeps Turn in off until the signed copy is on Google Classroom", () => {
+  render(<WeeklyReportForm {...props} entries={[entry]} editable />);
+  const button = screen.getByRole("button", { name: /Turn in to adviser/ });
+  expect(button).toBeDisabled();
+  fireEvent.click(classroomBox());
+  expect(button).toBeEnabled();
+});
+
+it("downloads the Word file without turning the report in", async () => {
+  const fetchMock = jest.fn();
+  global.fetch = fetchMock;
+  const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  render(<WeeklyReportForm {...props} entries={[entry]} editable />);
+
+  fireEvent.click(screen.getByRole("button", { name: /Download Word file/ }));
+
+  await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+  expect((click.mock.instances[0] as unknown as HTMLAnchorElement).getAttribute("href")).toBe(
+    "/api/weekly-reports/wr-1/docx"
+  );
+  // Nothing was sent to the submit route.
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/submit"))).toBe(false);
+  click.mockRestore();
 });

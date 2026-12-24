@@ -42,6 +42,7 @@ import {
   CalendarClock,
   ChevronDown,
   ClipboardCheck,
+  FileDown,
   Hash,
   MessageSquareWarning,
 } from "lucide-react";
@@ -292,6 +293,16 @@ export default async function WeeklyReportsPage(props: {
                 status={pdfStatus}
                 canGenerate
               />
+            )}
+            {confirmed && (
+              // Drafts have this in their form; a turned-in week keeps it here.
+              <a
+                href={`/api/weekly-reports/${report.id}/docx`}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+              >
+                <FileDown className="size-3.5" aria-hidden="true" />
+                Word file
+              </a>
             )}
             {isOwner && awaitingReview && !isWeeklyReportLate(report.weekEnd) && (
               <WithdrawReport weeklyReportId={report.id} />

@@ -64,6 +64,53 @@ export const dayLabel = (d: Date) =>
 export const timeRange = (a: string | null, b: string | null) =>
   a && b ? `${escapeHtml(clock(a))} – ${escapeHtml(clock(b))}` : "—";
 
+const plainRange = (a: string | null, b: string | null) =>
+  a && b ? `${clock(a)} – ${clock(b)}` : "—";
+
+// One printed day of the time record, as plain text: the PDF and the Word file both draw it,
+// so the two can never disagree. Only the first line of `times` is bold (day status).
+export interface WeeklyReportRow {
+  day: string;
+  times: string[];
+  firstBold: boolean;
+  hours: string;
+  accomplishments: string | null; // null prints as "—" in the PDF, blank in Word
+}
+
+// SLU policy: Monday to Friday, plus a Saturday or Sunday only when worked.
+export function weeklyReportRows(data: WeeklyReportDocumentData): WeeklyReportRow[] {
+  return reportDays(data.weekStart, data.entries).map(({ date, entry: e }) => {
+    if (!e) {
+      const notStarted = data.firstDay != null && date < data.firstDay;
+      const status = notStarted ? "OJT not yet started" : "Day off";
+      return {
+        day: dayLabel(date),
+        times: [status],
+        firstBold: true,
+        hours: "0",
+        accomplishments: "",
+      };
+    }
+    const base = { day: dayLabel(e.reportDate), accomplishments: e.accomplishments };
+    if (e.attendanceStatus === "HOLIDAY") {
+      const label = `Holiday (${e.companyHoliday ? "Company" : "PH Calendar"})`;
+      return {
+        ...base,
+        times: e.holidayName ? [label, e.holidayName] : [label],
+        firstBold: true,
+        hours: "0",
+      };
+    }
+    if (e.attendanceStatus === "ABSENT") {
+      return { ...base, times: ["Absent"], firstBold: true, hours: "0" };
+    }
+    const times = [plainRange(e.timeIn, e.timeOut)];
+    if (e.timeIn2 && e.timeOut2) times.push(plainRange(e.timeIn2, e.timeOut2));
+    const hours = e.creditedHours == null ? "—" : formatHrsMins(e.creditedHours);
+    return { ...base, times, firstBold: false, hours };
+  });
+}
+
 // SLU Weekly Work Report (SAMCIS template, long bond). Pure: same input → same HTML.
 // The week's overtime, under time and absences follow as sections on the next page, as on
 // SLU's template; a week without any is the report alone.
@@ -71,38 +118,16 @@ export function renderWeeklyReportHtml(data: WeeklyReportDocumentData): string {
   const isPreview = data.referenceCode === null;
   const periodEnd = reportPeriodEnd(data.weekStart, data.entries);
 
-  // SLU policy: Monday to Friday, plus a Saturday or Sunday only when worked.
-  const rows = reportDays(data.weekStart, data.entries)
-    .map(({ date, entry: e }) => {
-      if (!e) {
-        const notStarted = data.firstDay != null && date < data.firstDay;
-        return `
-      <tr>
-        <td>${escapeHtml(dayLabel(date))}</td>
-        <td><strong>${notStarted ? "OJT not yet started" : "Day off"}</strong></td>
-        <td class="num">0</td>
-        <td class="text"></td>
-      </tr>`;
-      }
-      let times: string;
-      let hours: string;
-      if (e.attendanceStatus === "HOLIDAY") {
-        times = `<strong>Holiday (${e.companyHoliday ? "Company" : "PH Calendar"})</strong>${e.holidayName ? `<br />${escapeHtml(e.holidayName)}` : ""}`;
-        hours = "0";
-      } else if (e.attendanceStatus === "ABSENT") {
-        times = "<strong>Absent</strong>";
-        hours = "0";
-      } else {
-        const second = e.timeIn2 && e.timeOut2 ? `<br />${timeRange(e.timeIn2, e.timeOut2)}` : "";
-        times = `${timeRange(e.timeIn, e.timeOut)}${second}`;
-        hours = e.creditedHours == null ? "—" : formatHrsMins(e.creditedHours);
-      }
+  const rows = weeklyReportRows(data)
+    .map((r) => {
+      const [first, ...rest] = r.times.map(escapeHtml);
+      const times = [r.firstBold ? `<strong>${first}</strong>` : first, ...rest].join("<br />");
       return `
       <tr>
-        <td>${escapeHtml(dayLabel(e.reportDate))}</td>
+        <td>${escapeHtml(r.day)}</td>
         <td>${times}</td>
-        <td class="num">${escapeHtml(hours)}</td>
-        <td class="text">${escapeHtml(e.accomplishments)}</td>
+        <td class="num">${escapeHtml(r.hours)}</td>
+        <td class="text">${escapeHtml(r.accomplishments)}</td>
       </tr>`;
     })
     .join("");
