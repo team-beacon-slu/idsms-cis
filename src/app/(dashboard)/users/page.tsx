@@ -166,7 +166,7 @@ export default async function UsersPage(props: {
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -190,7 +190,7 @@ export default async function UsersPage(props: {
                       active={user.isActive}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <UserRowActions
                       userId={user.id}
                       isActive={user.isActive}

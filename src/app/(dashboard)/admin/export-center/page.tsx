@@ -171,7 +171,7 @@ export default async function ExportCenterPage(props: {
                   <TableHead>Requested</TableHead>
                   <TableHead>Due</TableHead>
                   <TableHead>Days left</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -191,7 +191,7 @@ export default async function ExportCenterPage(props: {
                           {status.label}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-right">
                         <DataRequestActions id={r.id} email={r.email} />
                       </TableCell>
                     </TableRow>
@@ -238,7 +238,7 @@ export default async function ExportCenterPage(props: {
                   <TableHead>File type</TableHead>
                   <TableHead>Semester ended</TableHead>
                   <TableHead>Flagged</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -256,7 +256,7 @@ export default async function ExportCenterPage(props: {
                       <TableCell className="whitespace-nowrap">
                         {formatManilaDate(f.flaggedAt)}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-right">
                         <RetentionActions id={f.id} label={`${type} for ${f.studentNumber}`} />
                       </TableCell>
                     </TableRow>

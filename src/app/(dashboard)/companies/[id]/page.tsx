@@ -212,7 +212,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                     <TableHead>Valid from</TableHead>
                     <TableHead>Valid to</TableHead>
                     <TableHead>Programs</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -224,8 +224,8 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                       <TableCell>{formatCalendarDate(new Date(moa.validFrom))}</TableCell>
                       <TableCell>{formatCalendarDate(new Date(moa.validTo))}</TableCell>
                       <TableCell>{moa.programsCovered.join(", ")}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
+                      <TableCell className="text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <MoaStatusActions
                             moaId={moa.id}
                             nextStatuses={ALLOWED_MOA_TRANSITIONS[moa.status]}

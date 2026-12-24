@@ -45,7 +45,7 @@ export function RetentionActions({ id, label }: { id: string; label: string }) {
   }
 
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className="flex flex-wrap items-start justify-end gap-2">
       <Button
         type="button"
         variant="outline"

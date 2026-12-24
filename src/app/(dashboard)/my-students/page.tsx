@@ -197,7 +197,7 @@ export default async function MyStudentsPage() {
                   <TableHead>Program</TableHead>
                   <TableHead>Company</TableHead>
                   <TableHead>Waiting</TableHead>
-                  <TableHead>Open</TableHead>
+                  <TableHead className="text-right">Open</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -224,7 +224,7 @@ export default async function MyStudentsPage() {
                       {isNewlyAssigned(student.createdAt) && <NewBadge />}
                       <WaitingBadge count={waiting.get(student.id) ?? 0} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       <OpenMenu studentId={student.id} />
                     </TableCell>
                   </TableRow>
@@ -279,7 +279,7 @@ function OpenMenu({ studentId }: { studentId: string }) {
           aria-hidden="true"
         />
       </summary>
-      <ul className="mt-1 w-48 rounded-md border border-border bg-popover p-1">
+      <ul className="mt-1 ml-auto w-48 rounded-md border border-border bg-popover p-1 text-left">
         {ACTION_LINKS.map(({ suffix, label }) => (
           <li key={suffix}>
             <Link

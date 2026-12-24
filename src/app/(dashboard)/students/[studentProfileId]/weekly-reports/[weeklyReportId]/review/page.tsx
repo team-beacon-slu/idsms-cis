@@ -21,7 +21,8 @@ import { WeeklyReportReviewActions } from "./review-actions";
 import { getAdvisoryView } from "@/lib/ai/display";
 import { getAiSettings } from "@/lib/ai/settings";
 import { allJobStatuses, jobsOnFor, type JobId } from "@/lib/ai/jobs";
-import { AiHints } from "@/components/ai/ai-hints";
+import { AiHints, hasAiHints } from "@/components/ai/ai-hints";
+import { AiNotesBeside } from "@/components/ai/ai-notes-beside";
 import { hintTrackRecords } from "@/lib/ai/jobs";
 import { getReviewQueue, queueReasons } from "@/lib/ai/reviewQueue";
 import { displayName } from "@/lib/utils/displayName";
@@ -136,59 +137,62 @@ export default async function WeeklyReportReviewPage(props: {
           </p>
         </CardHeader>
 
-        <CardContent className="pt-0 empty:hidden">
-          {hintsPaused ? (
-            <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-              AI hints are paused (the AI provider&apos;s limit was reached). Review this week
-              yourself; hints come back after the next nightly run.
-            </p>
-          ) : (
-            <AiHints
-              view={view}
-              reportId={report!.id}
-              texts={texts}
-              trackRecords={await hintTrackRecords(["summary", "copy", "tone", "coverage"])}
-            />
-          )}
-        </CardContent>
-
-        {/* The report itself, so the adviser decides with the entries in front of them. */}
+        {/* The report itself, so the adviser decides with the entries in front of them; the AI
+            notes wait behind a button beside it. */}
         <CardContent className="pt-0">
-          <WeeklyReportForm
-            weeklyReportId={report!.id}
-            editable={false}
-            notes={dayNotes}
-            reviewable
-            shift={shift}
-            firstWeek={weekNo === 1}
-            firstDay={student?.internshipStartDate?.toISOString() ?? null}
-            weekEnd={report!.weekEnd.toISOString()}
-            priorAccomplishments={[]}
-            totals={{
-              totalHours: Number(report!.totalHours),
-              runningTotal: Number(report!.runningTotal),
-              conductDeductions: await getConductDeductions(
-                report!.studentProfileId,
-                report!.weekEnd
-              ),
-              remainingHours: Number(report!.remainingHours),
-            }}
-            entries={[...report!.dailyEntries]
-              .sort((a, b) => a.reportDate.getTime() - b.reportDate.getTime())
-              .map((e) => ({
-                id: e.id,
-                reportDate: e.reportDate.toISOString(),
-                scheduledHours: Number(e.scheduledHours),
-                actualHours: e.actualHours == null ? null : Number(e.actualHours),
-                accomplishments: e.accomplishments,
-                toolsUsed: e.toolsUsed,
-                attendanceStatus: e.attendanceStatus,
-                timeIn: e.timeIn,
-                timeOut: e.timeOut,
-                timeIn2: e.timeIn2,
-                timeOut2: e.timeOut2,
-              }))}
-          />
+          <AiNotesBeside
+            notes={
+              hintsPaused ? (
+                <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                  AI notes are paused (the AI provider&apos;s limit was reached). Review this week
+                  yourself; notes come back after the next nightly run.
+                </p>
+              ) : hasAiHints(view) ? (
+                <AiHints
+                  view={view}
+                  reportId={report!.id}
+                  texts={texts}
+                  trackRecords={await hintTrackRecords(["summary", "copy", "tone", "coverage"])}
+                />
+              ) : null
+            }
+          >
+            <WeeklyReportForm
+              weeklyReportId={report!.id}
+              editable={false}
+              notes={dayNotes}
+              reviewable
+              shift={shift}
+              firstWeek={weekNo === 1}
+              firstDay={student?.internshipStartDate?.toISOString() ?? null}
+              weekEnd={report!.weekEnd.toISOString()}
+              priorAccomplishments={[]}
+              totals={{
+                totalHours: Number(report!.totalHours),
+                runningTotal: Number(report!.runningTotal),
+                conductDeductions: await getConductDeductions(
+                  report!.studentProfileId,
+                  report!.weekEnd
+                ),
+                remainingHours: Number(report!.remainingHours),
+              }}
+              entries={[...report!.dailyEntries]
+                .sort((a, b) => a.reportDate.getTime() - b.reportDate.getTime())
+                .map((e) => ({
+                  id: e.id,
+                  reportDate: e.reportDate.toISOString(),
+                  scheduledHours: Number(e.scheduledHours),
+                  actualHours: e.actualHours == null ? null : Number(e.actualHours),
+                  accomplishments: e.accomplishments,
+                  toolsUsed: e.toolsUsed,
+                  attendanceStatus: e.attendanceStatus,
+                  timeIn: e.timeIn,
+                  timeOut: e.timeOut,
+                  timeIn2: e.timeIn2,
+                  timeOut2: e.timeOut2,
+                }))}
+            />
+          </AiNotesBeside>
         </CardContent>
 
         <CardContent className="pt-0">

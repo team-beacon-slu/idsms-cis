@@ -82,7 +82,7 @@ export default async function SemestersPage() {
                 <TableHead>Class week 1 starts</TableHead>
                 <TableHead>Students</TableHead>
                 <TableHead>State</TableHead>
-                {canManage && <TableHead>Actions</TableHead>}
+                {canManage && <TableHead className="text-right">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -117,7 +117,7 @@ export default async function SemestersPage() {
                       />
                     </TableCell>
                     {canManage && (
-                      <TableCell>
+                      <TableCell className="text-right">
                         {archived ? (
                           <span className="text-sm text-muted-foreground">Read-only</span>
                         ) : (
