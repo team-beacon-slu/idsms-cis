@@ -227,6 +227,17 @@ function DisputeLine({
   );
 }
 
+// Jay, 24 Dec: a deduction reads "−40" in red, an addition "+40" in green, nothing "0".
+function Signed({ value }: { value: number }) {
+  if (!value) return <>0</>;
+  return (
+    <span className={value < 0 ? "text-destructive" : "text-green-700 dark:text-green-400"}>
+      {value < 0 ? "−" : "+"}
+      {Math.abs(value)}
+    </span>
+  );
+}
+
 export function ConductCard({
   studentProfileId,
   isStaff,
@@ -287,19 +298,21 @@ export function ConductCard({
                 <td className="py-2 pr-3">{r.label}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{r.count}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">
-                  {r.adviser ? `−${r.adviser}` : "0"}
+                  <Signed value={-r.adviser} />
                 </td>
-                <td className="py-2 text-right tabular-nums">{r.wwr ? `−${r.wwr}` : "0"}</td>
+                <td className="py-2 text-right tabular-nums">
+                  <Signed value={-r.wwr} />
+                </td>
               </tr>
             ))}
             <tr className="font-semibold">
               <td className="py-2 pr-3">Total deductions</td>
               <td />
               <td className="py-2 pr-3 text-right tabular-nums">
-                {data.tally.totals.adviser ? `−${data.tally.totals.adviser}` : "0"}
+                <Signed value={-data.tally.totals.adviser} />
               </td>
               <td className="py-2 text-right tabular-nums">
-                {data.tally.totals.wwr ? `−${data.tally.totals.wwr}` : "0"}
+                <Signed value={-data.tally.totals.wwr} />
               </td>
             </tr>
           </tbody>

@@ -260,7 +260,13 @@ export function AiPanel({ panel }: { panel: Panel }) {
                       : "—"}
                   </td>
                   <td className="py-2 pr-3">
-                    <span className={r.on ? "text-success-700 font-medium" : "text-foreground/85"}>
+                    <span
+                      className={
+                        r.on
+                          ? "font-medium text-green-700 dark:text-green-400"
+                          : "text-foreground/85"
+                      }
+                    >
                       {r.on ? "On" : r.reason}
                     </span>
                     {r.offAt && (
