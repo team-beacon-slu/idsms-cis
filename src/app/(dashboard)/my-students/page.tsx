@@ -23,6 +23,8 @@ import { BatchPrintButton } from "@/components/batch-print-button";
 import { isAwaitingReview } from "@/lib/services/reports/weeklyReportService";
 import { requestsAwaitingReviewByStudent } from "@/lib/services/dashboards/attentionService";
 import { displayName } from "@/lib/utils/displayName";
+import { Input } from "@/components/ui/input";
+import { rosterView } from "./roster";
 
 export const metadata: Metadata = { title: "My students" };
 
@@ -39,7 +41,11 @@ const ACTION_LINKS = [
 // Minimal roster so a Faculty Adviser has an entry point to reach a specific
 // student's checklist/work-plan pages — not named in the FR-CK/FR-WP text
 // directly, but without it there's no way to reach those pages at all.
-export default async function MyStudentsPage() {
+export default async function MyStudentsPage(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await props.searchParams;
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const user = await requireUserPage();
   if (user.role !== Role.FACULTY_ADVISER) {
     redirect("/");
@@ -70,12 +76,36 @@ export default async function MyStudentsPage() {
           },
           orderBy: { studentNumber: "asc" },
         });
-  // Panel (final defense): interns newly assigned (added in the last 14 days) are listed first
-  // and marked New, so a batch of new assignments is not lost among the rest. Stable sort keeps
-  // student-number order inside each group.
-  students.sort(
-    (a, b) => Number(isNewlyAssigned(b.createdAt)) - Number(isNewlyAssigned(a.createdAt))
+  // Filters live in the URL, so Back from an intern returns to the same class and search.
+  const classId = first(params.class);
+  const activeClass = classId && groupNames.has(classId) ? classId : undefined;
+  const q = first(params.q)?.trim() || undefined;
+  // Grouped by class code; within a class, interns newly assigned (last 14 days) first and
+  // marked New (panel, final defense), then by surname.
+  const roster = rosterView(
+    students.map((st) => ({
+      ...st,
+      name: displayName({ fullName: st.fullName, email: st.user.email, user: st.user }),
+      email: st.user.email,
+      companyName: st.company?.name ?? null,
+      isNew: isNewlyAssigned(st.createdAt),
+    })),
+    groupNames,
+    { classId: activeClass, q }
   );
+  const perClass = new Map<string, number>();
+  for (const st of students)
+    perClass.set(st.classGroupId, (perClass.get(st.classGroupId) ?? 0) + 1);
+  const emptyText =
+    students.length === 0
+      ? "No interns yet. They appear here once assigned to one of your class groups."
+      : "No intern matches. Try another class or search.";
+  const classLink = (id?: string) => {
+    const sp = new URLSearchParams();
+    if (id) sp.set("class", id);
+    if (q) sp.set("q", q);
+    return sp.size ? `/my-students?${sp}` : "/my-students";
+  };
 
   // What waits on the adviser per intern: submitted weeks and time requests.
   const assigned = classGroups.map((g) => ({
@@ -188,10 +218,68 @@ export default async function MyStudentsPage() {
             Open an intern&apos;s weekly reports from their name, or another record from Open.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {students.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              {/* One tap per class; a link, so it needs no Apply button and survives Back. */}
+              <nav aria-label="Class" className="flex flex-wrap gap-2">
+                {[
+                  { id: undefined, label: "All classes", count: students.length },
+                  ...[...groupNames]
+                    .sort(([, a], [, b]) => a.localeCompare(b, undefined, { numeric: true }))
+                    .map(([id, label]) => ({ id, label, count: perClass.get(id) ?? 0 })),
+                ].map(({ id, label, count }) => (
+                  <Link
+                    key={id ?? "all"}
+                    href={classLink(id)}
+                    prefetch={false}
+                    aria-current={activeClass === id ? "page" : undefined}
+                    className={cn(
+                      buttonVariants({ variant: activeClass === id ? "default" : "outline" }),
+                      "gap-1.5"
+                    )}
+                  >
+                    {label}
+                    <span className="tabular-nums opacity-80">{count}</span>
+                  </Link>
+                ))}
+              </nav>
+              <form
+                method="get"
+                action="/my-students"
+                role="search"
+                className="flex gap-2 sm:ml-auto"
+              >
+                {activeClass && <input type="hidden" name="class" value={activeClass} />}
+                <label htmlFor="roster-q" className="sr-only">
+                  Find an intern
+                </label>
+                <Input
+                  id="roster-q"
+                  name="q"
+                  type="search"
+                  defaultValue={q}
+                  placeholder="Name, number or company"
+                  className="w-56 max-w-full"
+                />
+                <Button type="submit" variant="outline">
+                  Find
+                </Button>
+              </form>
+            </div>
+          )}
+          {(activeClass || q) && (
+            <p className="text-sm text-muted-foreground" role="status">
+              Showing {roster.length} of {students.length}
+              {q ? ` matching “${q}”` : ""}.{" "}
+              <Link href="/my-students" prefetch={false} className="underline underline-offset-4">
+                Show everyone
+              </Link>
+            </p>
+          )}
           {/* Phones: one card per intern (the table was ~7,800 px tall at 390 px wide). */}
           <ul className="space-y-2 sm:hidden">
-            {students.map((student) => (
+            {roster.map((student) => (
               <li key={student.id} className="space-y-2 rounded-lg border border-border p-3">
                 <div className="flex items-start justify-between gap-2">
                   <Link
@@ -209,16 +297,14 @@ export default async function MyStudentsPage() {
                   <WaitingBadge count={waiting.get(student.id) ?? 0} />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {student.studentNumber} · {student.program} ·{" "}
+                  {groupNames.get(student.classGroupId)} · {student.studentNumber} ·{" "}
                   {student.company?.name ?? "No company yet"}
                 </p>
                 <OpenMenu studentId={student.id} />
               </li>
             ))}
-            {students.length === 0 && (
-              <li className="py-6 text-sm text-muted-foreground">
-                No interns yet. They appear here once assigned to one of your class groups.
-              </li>
+            {roster.length === 0 && (
+              <li className="py-6 text-sm text-muted-foreground">{emptyText}</li>
             )}
           </ul>
           <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
@@ -229,6 +315,7 @@ export default async function MyStudentsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Intern</TableHead>
+                  <TableHead>Class</TableHead>
                   <TableHead>Program</TableHead>
                   <TableHead>Company</TableHead>
                   <TableHead>Waiting</TableHead>
@@ -236,7 +323,7 @@ export default async function MyStudentsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {students.map((student) => (
+                {roster.map((student) => (
                   <TableRow key={student.id}>
                     <TableCell>
                       <Link
@@ -255,6 +342,9 @@ export default async function MyStudentsPage() {
                         {student.fullName ? ` · ${student.user.email}` : null}
                       </span>
                     </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {groupNames.get(student.classGroupId)}
+                    </TableCell>
                     <TableCell>{student.program}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {student.company?.name ?? "—"}
@@ -268,10 +358,10 @@ export default async function MyStudentsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {students.length === 0 && (
+                {roster.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="py-6 text-sm text-muted-foreground">
-                      No interns yet. They appear here once assigned to one of your class groups.
+                    <TableCell colSpan={6} className="py-6 text-sm text-muted-foreground">
+                      {emptyText}
                     </TableCell>
                   </TableRow>
                 )}
