@@ -43,8 +43,8 @@ const crow = (over: Partial<ComplianceRow> = {}): ComplianceRow => ({
   ...over,
 });
 
-it("recognises only the six export kinds", () => {
-  expect(EXPORT_KINDS).toHaveLength(6);
+it("recognises only the seven export kinds", () => {
+  expect(EXPORT_KINDS).toHaveLength(7);
   expect(isExportKind("users")).toBe(true);
   expect(isExportKind("nope")).toBe(false);
 });
@@ -326,5 +326,55 @@ describe("companies", () => {
       "MOA valid to": "2027-06-30",
     });
     expect(out.sheets[0].rows[1]).toMatchObject({ "MOA status": "", "MOA valid to": "" });
+  });
+});
+
+describe("transactions (adviser note: exchanges between users)", () => {
+  it("lists who did what for whom, only exchange actions, inside the semester", async () => {
+    prismaMock.semester.findUnique.mockResolvedValue({
+      startDate: new Date("2026-06-01T00:00:00Z"),
+      endDate: new Date("2026-10-31T00:00:00Z"),
+    } as never);
+    prismaMock.auditLog.findMany.mockResolvedValue([
+      {
+        timestamp: new Date("2026-07-07T02:00:00Z"),
+        action: "WEEKLY_REPORT_RETURNED",
+        entityType: "WeeklyReport",
+        entityId: "wr-1",
+        user: { email: "ricardo@slu.edu.ph", fullName: "Ricardo Lopez", role: "FACULTY_ADVISER" },
+      },
+    ] as never);
+    prismaMock.weeklyReport.findMany.mockResolvedValue([
+      {
+        id: "wr-1",
+        studentProfile: { fullName: "Juan Dela Cruz", user: { email: "juan@slu.edu.ph" } },
+      },
+    ] as never);
+    for (const m of [
+      "workPlan",
+      "preDeploymentChecklistItem",
+      "companyPlacement",
+      "deviationReport",
+      "user",
+      "company",
+      "moaRecord",
+    ] as const) {
+      (prismaMock[m].findMany as jest.Mock).mockResolvedValue([]);
+    }
+
+    const { sheets } = await buildAdminExport("transactions", "sem-1");
+
+    const where = prismaMock.auditLog.findMany.mock.calls[0][0]!.where as {
+      action: { in: string[] };
+      timestamp: { gte: Date; lt: Date };
+    };
+    expect(where.action.in).toContain("WEEKLY_REPORT_RETURNED");
+    expect(where.action.in).not.toContain("LOGIN_SUCCESS");
+    expect(where.timestamp.gte).toEqual(new Date("2026-06-01T00:00:00Z"));
+    expect(sheets[0].rows[0]).toMatchObject({
+      By: "Ricardo Lopez (ricardo@slu.edu.ph)",
+      What: "Weekly report returned",
+      For: "Juan Dela Cruz (juan@slu.edu.ph)",
+    });
   });
 });

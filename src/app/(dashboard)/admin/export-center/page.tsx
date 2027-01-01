@@ -62,7 +62,7 @@ function dueStatus(dueAt: Date, now: Date): { label: string; className: string }
   };
 }
 
-const SEMESTER_AWARE = new Set(["students", "attendance", "reports", "checklist"]);
+const SEMESTER_AWARE = new Set(["students", "attendance", "reports", "checklist", "transactions"]);
 
 const stampFmt = new Intl.DateTimeFormat("en-PH", {
   dateStyle: "medium",

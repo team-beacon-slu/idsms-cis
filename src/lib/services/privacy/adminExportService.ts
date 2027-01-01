@@ -24,6 +24,7 @@ export const EXPORT_KINDS = [
   "reports",
   "checklist",
   "companies",
+  "transactions",
 ] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
@@ -51,6 +52,11 @@ export const EXPORT_LABELS: Record<ExportKind, { title: string; description: str
   companies: {
     title: "Companies",
     description: "Partner companies with supervisor details and latest MOA status.",
+  },
+  transactions: {
+    title: "Transactions",
+    description:
+      "Every exchange between users: who turned in, returned, approved or changed what, for whom, and when.",
   },
 };
 
@@ -350,6 +356,142 @@ async function companiesSheet(): Promise<ExportSheet[]> {
   ];
 }
 
+// Adviser note ("transactional"): the exchanges between users, read from the audit log. Only
+// actions where one person acts on another's work or account; sign-ins and settings stay out.
+const TRANSACTIONS: Record<string, string> = {
+  WEEKLY_REPORT_SUBMITTED: "Weekly report turned in",
+  WEEKLY_REPORT_WITHDRAWN: "Weekly report withdrawn",
+  WEEKLY_REPORT_APPROVED: "Weekly report approved",
+  WEEKLY_REPORT_RETURNED: "Weekly report returned",
+  WEEKLY_REPORT_REGARDED: "Weekly report regarded",
+  WEEKLY_REPORT_DISREGARDED: "Weekly report disregarded",
+  MONTHLY_REPORT_SUBMITTED: "Monthly report submitted",
+  FINAL_REPORT_SUBMITTED: "Final report submitted",
+  WORK_PLAN_SUBMITTED: "Work plan submitted",
+  WORK_PLAN_APPROVED: "Work plan approved",
+  WORK_PLAN_RETURNED: "Work plan returned",
+  CHECKLIST_ITEM_UPLOADED: "Checklist item uploaded",
+  CHECKLIST_ITEM_APPROVED: "Checklist item approved",
+  CHECKLIST_ITEM_RETURNED: "Checklist item returned",
+  TIME_REQUEST_SUBMITTED: "Overtime/absence reason sent",
+  TIME_REQUEST_RESUBMITTED: "Overtime/absence reason sent again",
+  TIME_REQUEST_APPROVED: "Overtime/absence accepted",
+  SCHEDULE_CHANGE_REQUESTED: "Schedule change requested",
+  SCHEDULE_CHANGE_APPROVED: "Schedule change approved",
+  SCHEDULE_CHANGE_REJECTED: "Schedule change rejected",
+  CONDUCT_RECORD_ISSUED: "Deduction issued",
+  CONDUCT_RECORD_REVOKED: "Deduction revoked",
+  DEDUCTION_EXCUSED: "Deduction excused",
+  DEDUCTION_DISPUTED: "Deduction disputed",
+  DEDUCTION_DISPUTE_DECLINED: "Dispute declined",
+  COMPANY_JOINED: "Joined a company",
+  SUPERVISOR_CHANGED: "Supervisor changed",
+  RETRACTION_FILED: "Retraction filed",
+  RETRACTION_NOTED: "Retraction noted",
+  INTERN_PULLED_OUT: "Intern pulled out",
+  COMPANY_VISITED: "OJT visitation",
+  MOA_STATUS_CHANGED: "MOA status changed",
+  START_BEFORE_MOA_ALLOWED: "Allowed to start before the MOA",
+  START_BEFORE_MOA_REVOKED: "Start before the MOA revoked",
+  ADVISER_ASSIGNED: "Adviser assigned",
+  ADVISER_UNASSIGNED: "Adviser unassigned",
+  PASSWORD_RESET_REQUESTED: "Password reset requested",
+  PASSWORD_RESET_BY_ADMIN: "Password reset by the Super admin",
+};
+
+async function transactionsSheet(semesterId?: string): Promise<ExportSheet[]> {
+  const term = semesterId
+    ? await prisma.semester.findUnique({
+        where: { id: semesterId },
+        select: { startDate: true, endDate: true },
+      })
+    : null;
+  const logs = await prisma.auditLog.findMany({
+    where: {
+      action: { in: Object.keys(TRANSACTIONS) },
+      ...(term && {
+        timestamp: { gte: term.startDate, lt: new Date(term.endDate.getTime() + 86_400_000) },
+      }),
+    },
+    orderBy: { timestamp: "asc" },
+    // shortcut: one sheet caps at 50,000 rows; split by semester if a term ever exceeds it.
+    take: 50_000,
+    select: {
+      timestamp: true,
+      action: true,
+      entityType: true,
+      entityId: true,
+      user: { select: { email: true, fullName: true, role: true } },
+    },
+  });
+  // Whom it was for, resolved in one query per kind of record (no N+1).
+  const ids = (type: string) => [
+    ...new Set(logs.filter((l) => l.entityType === type && l.entityId).map((l) => l.entityId!)),
+  ];
+  const intern = {
+    select: { fullName: true, user: { select: { email: true } } },
+  } as const;
+  const [reports, plans, items, placements, deviations, users, companies, moas] = await Promise.all(
+    [
+      prisma.weeklyReport.findMany({
+        where: { id: { in: ids("WeeklyReport") } },
+        select: { id: true, studentProfile: intern },
+      }),
+      prisma.workPlan.findMany({
+        where: { id: { in: ids("WorkPlan") } },
+        select: { id: true, studentProfile: intern },
+      }),
+      prisma.preDeploymentChecklistItem.findMany({
+        where: { id: { in: ids("PreDeploymentChecklistItem") } },
+        select: { id: true, studentProfile: intern },
+      }),
+      prisma.companyPlacement.findMany({
+        where: { id: { in: ids("CompanyPlacement") } },
+        select: { id: true, studentProfile: intern },
+      }),
+      prisma.deviationReport.findMany({
+        where: { id: { in: ids("DeviationReport") } },
+        select: { id: true, studentProfile: intern },
+      }),
+      prisma.user.findMany({
+        where: { id: { in: ids("User") } },
+        select: { id: true, email: true, fullName: true },
+      }),
+      prisma.company.findMany({
+        where: { id: { in: ids("Company") } },
+        select: { id: true, name: true },
+      }),
+      prisma.moaRecord.findMany({
+        where: { id: { in: ids("MoaRecord") } },
+        select: { id: true, company: { select: { name: true } } },
+      }),
+    ]
+  );
+  const party = new Map<string, string>();
+  for (const r of [...reports, ...plans, ...items, ...placements, ...deviations]) {
+    party.set(r.id, `${r.studentProfile.fullName ?? ""} (${r.studentProfile.user.email})`.trim());
+  }
+  for (const u of users) party.set(u.id, `${u.fullName ?? ""} (${u.email})`.trim());
+  for (const c of companies) party.set(c.id, c.name);
+  for (const m of moas) party.set(m.id, m.company.name);
+
+  const columns = ["When", "By", "By role", "What", "For", "Record"];
+  return [
+    sheet(
+      "Transactions",
+      columns,
+      logs.map((l) => ({
+        When: manila(l.timestamp),
+        By: l.user ? `${l.user.fullName ?? ""} (${l.user.email})`.trim() : "",
+        "By role": l.user?.role ?? "",
+        What: TRANSACTIONS[l.action],
+        For: (l.entityId && party.get(l.entityId)) ?? "",
+        Record: l.entityType,
+      }))
+    ),
+  ];
+}
+
 export async function buildAdminExport(
   kind: ExportKind,
   semesterId?: string
@@ -373,6 +515,9 @@ export async function buildAdminExport(
       break;
     case "companies":
       sheets = await companiesSheet();
+      break;
+    case "transactions":
+      sheets = await transactionsSheet(semesterId);
       break;
   }
   return { sheets, rowCount: sheets.reduce((n, s) => n + s.rows.length, 0) };
