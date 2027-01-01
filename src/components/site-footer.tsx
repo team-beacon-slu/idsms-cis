@@ -93,8 +93,8 @@ export function SiteFooter({
             </ul>
           </nav>
           <p className="border-t border-border/70 py-3 text-center text-xs text-foreground/80">
-            © {new Date().getFullYear()} Saint Louis University · School of Accountancy, Management,
-            Computing and Information Studies · Built by Team BEACON
+            {/* Adviser note: a student project, not an official SLU system, so no SLU copyright. */}
+            Team BEACON, for SAMCIS · beta
             {process.env.NEXT_PUBLIC_APP_VERSION && ` · v${process.env.NEXT_PUBLIC_APP_VERSION}`}
           </p>
         </div>
