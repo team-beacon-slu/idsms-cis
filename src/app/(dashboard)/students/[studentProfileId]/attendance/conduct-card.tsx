@@ -11,8 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatHrsMins } from "@/lib/utils/timeMath";
 
 // Workstream L2 — conduct records, automatic deduction items and the ADVISER /
-// WWR points tally. Staff issue, revoke and excuse; interns may dispute an item
-// that counts, and staff accept (Excuse / Revoke) or keep it with a note.
+// WWR points tally. Staff issue, revoke and excuse; disputes interns filed before they
+// stopped (Dec 2026) are still answered here (Excuse / Revoke, or keep with a note).
 
 export interface ConductCardData {
   tally: {
@@ -155,10 +155,9 @@ function InlineReason({
   );
 }
 
-// The intern's side of a deduction that still counts: the latest dispute and
-// what happened to it, with Dispute (intern) or Keep deduction (staff).
+// A dispute filed before they stopped (adviser note, Dec 2026) and what happened to it, with
+// Keep deduction for staff. Interns no longer file new ones; the adviser excuses or revokes.
 function DisputeLine({
-  studentProfileId,
   isStaff,
   itemType,
   itemKey,
@@ -166,7 +165,6 @@ function DisputeLine({
   disputes,
   onDone,
 }: {
-  studentProfileId: string;
   isStaff: boolean;
   itemType: string;
   itemKey: string;
@@ -203,20 +201,6 @@ function DisputeLine({
               `/api/deduction-disputes/${open.id}/decline`,
               { note: text },
               "Dispute declined — the intern is notified",
-              onDone
-            )
-          }
-        />
-      )}
-      {!open && !isStaff && (
-        <InlineReason
-          label={`Dispute ${what}`}
-          submitLabel="Dispute"
-          onSubmit={(text) =>
-            send(
-              `/api/students/${studentProfileId}/deductions/disputes`,
-              { itemType, itemKey, reason: text },
-              "Dispute sent to your adviser",
               onDone
             )
           }
@@ -340,7 +324,6 @@ export function ConductCard({
                 </div>
                 {!r.revokedAt && (
                   <DisputeLine
-                    studentProfileId={studentProfileId}
                     isStaff={isStaff}
                     itemType="CONDUCT"
                     itemKey={r.id}
@@ -402,7 +385,6 @@ export function ConductCard({
                 </div>
                 {!i.excused && (
                   <DisputeLine
-                    studentProfileId={studentProfileId}
                     isStaff={isStaff}
                     itemType={i.itemType}
                     itemKey={i.itemKey}
