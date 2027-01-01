@@ -163,8 +163,8 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
               <div className="space-y-4 rounded-lg border border-brand-200 bg-brand-50/60 p-4">
                 <p className="text-sm">
                   You&apos;re joining <span className="font-semibold">{picked.name}</span>
-                  {picked.address && <span> · {picked.address}</span>}. To change it later you
-                  need your coordinator, so check that this is right.
+                  {picked.address && <span> · {picked.address}</span>}. To change it later you need
+                  your coordinator, so check that this is right.
                 </p>
                 <div className="space-y-2">
                   <Label htmlFor="positionTitle">Your position title (optional)</Label>
