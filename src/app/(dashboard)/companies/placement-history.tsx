@@ -37,6 +37,14 @@ export function PlacementHistory({ placements }: { placements: Placements }) {
                 <p className="text-muted-foreground">
                   {END_REASON[p.endReason ?? ""] ?? "Ended"}
                   {p.retractionReason ? `: ${p.retractionReason}` : ""}
+                  {p.retractionReason && (
+                    <>
+                      {" · "}
+                      <a href={`/api/placements/${p.id}/notice`} className="text-primary underline">
+                        Notice (PDF)
+                      </a>
+                    </>
+                  )}
                 </p>
               )}
               {!p.endedOn && p.retractionFiledAt && p.retractionLastDay && (

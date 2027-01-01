@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUserApi } from "@/lib/auth/session";
-import { fileRetraction } from "@/lib/services/predeployment/placementService";
+import { pullOut } from "@/lib/services/predeployment/placementService";
 import { handleApiError } from "@/lib/utils/apiError";
 
-// The intern's notification of retraction for their current host company.
+// The coordinator or Super admin pulls an intern out of their current host company.
 export async function POST(
   req: NextRequest,
   props: { params: Promise<{ studentProfileId: string }> }
@@ -11,7 +11,7 @@ export async function POST(
   const { studentProfileId } = await props.params;
   try {
     const user = await requireUserApi();
-    const result = await fileRetraction(
+    const result = await pullOut(
       studentProfileId,
       await req.json(),
       user,

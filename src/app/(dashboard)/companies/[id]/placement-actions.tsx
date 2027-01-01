@@ -9,8 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendJson } from "@/lib/utils/sendJson";
 
-// The intern's notification of retraction (SLU guidelines IV.1.e): their last day and why.
-export function RetractionForm({ studentProfileId }: { studentProfileId: string }) {
+// The coordinator or Super admin pulls an intern out: their last day and why (adviser note).
+export function PullOutForm({ studentProfileId }: { studentProfileId: string }) {
   const router = useRouter();
   const [lastDay, setLastDay] = useState("");
   const [reason, setReason] = useState("");
@@ -28,45 +28,48 @@ export function RetractionForm({ studentProfileId }: { studentProfileId: string 
       toast.error(res.error);
       return;
     }
-    toast.success("Notification of retraction sent to SAMCIS");
+    toast.success("Intern pulled out; their hours so far carry over");
     router.refresh();
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
-        <div className="space-y-1">
-          <Label htmlFor="retraction-day">Last day at this company</Label>
-          <Input
-            id="retraction-day"
-            type="date"
-            required
-            value={lastDay}
-            onChange={(e) => setLastDay(e.target.value)}
-          />
+    <details className="w-full">
+      <summary className="cursor-pointer text-sm font-medium text-primary">Pull out</summary>
+      <form onSubmit={submit} className="mt-2 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+          <div className="space-y-1">
+            <Label htmlFor={`retraction-day-${studentProfileId}`}>Last day at this company</Label>
+            <Input
+              id={`retraction-day-${studentProfileId}`}
+              type="date"
+              required
+              value={lastDay}
+              onChange={(e) => setLastDay(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`retraction-reason-${studentProfileId}`}>Reason</Label>
+            <Textarea
+              id={`retraction-reason-${studentProfileId}`}
+              rows={2}
+              required
+              minLength={10}
+              maxLength={2000}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="retraction-reason">Reason</Label>
-          <Textarea
-            id="retraction-reason"
-            rows={2}
-            required
-            minLength={10}
-            maxLength={2000}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </div>
-      </div>
-      <Button
-        type="submit"
-        variant="outline"
-        disabled={pending}
-        className="cursor-pointer disabled:cursor-not-allowed"
-      >
-        {pending ? "Sending..." : "File notification of retraction"}
-      </Button>
-    </form>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={pending}
+          className="cursor-pointer disabled:cursor-not-allowed"
+        >
+          {pending ? "Saving..." : "Pull out"}
+        </Button>
+      </form>
+    </details>
   );
 }
 

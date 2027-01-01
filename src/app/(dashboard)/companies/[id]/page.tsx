@@ -32,13 +32,14 @@ import { DayList } from "../../calendar/day-list";
 import { listCompanyDays } from "@/lib/services/calendar/companyDaysService";
 import {
   NoteRetractionButton,
-  RetractionForm,
+  PullOutForm,
   SupervisorChangeForm,
   VisitForm,
 } from "./placement-actions";
 import { PlacementHistory } from "../placement-history";
 import {
   listPlacementsForCompany,
+  PULL_OUT_ROLES,
   listPlacementsForStudent,
 } from "@/lib/services/predeployment/placementService";
 import { listVisits, VISITORS } from "@/lib/services/predeployment/visitService";
@@ -141,6 +142,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
   const mySupervisor = myPlacement?.supervisors.at(-1);
   const canReply = REPLY_EDITORS.includes(user.role);
   const canAddDays = user.role === Role.DEPARTMENT_COORDINATOR || user.role === Role.SUPER_ADMIN;
+  const canPullOut = PULL_OUT_ROLES.includes(user.role);
   const companyDays = canAddDays
     ? (await listCompanyDays()).filter((d) => d.companyId === company.id)
     : [];
@@ -284,39 +286,6 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
         </Card>
       )}
 
-      {myPlacement && own && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Pull-out or transfer to another company</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              If you are pulled out or transferred (to another company or to the school), file a
-              notification of retraction with your last day here. Once SAMCIS notes it, add your
-              next company; your hours so far carry over. Tell your supervisor and adviser too.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {myPlacement.retractionFiledAt ? (
-              <>
-                <p className="text-sm">
-                  Filed {formatCalendarDate(myPlacement.retractionFiledAt)}; last day{" "}
-                  {formatCalendarDate(myPlacement.retractionLastDay!)}. Waiting for SAMCIS to note
-                  it.
-                </p>
-                <a
-                  href={`/api/placements/${myPlacement.id}/notice`}
-                  download
-                  className="text-sm text-primary underline"
-                >
-                  Download the notice to have it signed
-                </a>
-              </>
-            ) : (
-              <RetractionForm studentProfileId={own.id} />
-            )}
-          </CardContent>
-        </Card>
-      )}
-
       <PlacementHistory placements={myPlacements} />
 
       {canAddDays && (
@@ -382,7 +351,10 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                             : "now"}
                         </span>
                       </span>
-                      {!p.endedOn && p.retractionFiledAt && (
+                      {canPullOut && !p.endedOn && !p.retractionFiledAt && (
+                        <PullOutForm studentProfileId={p.studentProfile.id} />
+                      )}
+                      {canPullOut && !p.endedOn && p.retractionFiledAt && (
                         <span className="flex items-center gap-2">
                           <a
                             href={`/api/placements/${p.id}/notice`}

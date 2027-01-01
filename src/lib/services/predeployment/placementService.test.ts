@@ -5,10 +5,10 @@ import { prismaMock, resetPrismaMock } from "@/testUtils/prismaMock";
 import { ForbiddenError } from "@/lib/services/accounts/userService";
 import {
   changeSupervisor,
-  fileRetraction,
   hostForWeek,
   noteRetraction,
   PlacementStateError,
+  pullOut,
 } from "@/lib/services/predeployment/placementService";
 
 const student = { id: "student-1", role: Role.STUDENT_INTERN };
@@ -27,45 +27,51 @@ beforeEach(() => {
   prismaMock.user.findMany.mockResolvedValue([]);
 });
 
-describe("fileRetraction", () => {
-  it("records the intern's last day and reason on the open placement", async () => {
-    prismaMock.companyPlacement.findFirst.mockResolvedValue({
-      id: "pl-1",
-      startedOn: d("2026-06-01"),
-      company: { name: "Acme" },
-    } as never);
-    await fileRetraction(
+describe("pullOut (adviser note: coordinator or Super admin only)", () => {
+  const open = {
+    id: "pl-1",
+    startedOn: d("2026-06-01"),
+    company: { name: "Acme" },
+    studentProfile: { userId: "student-1" },
+  };
+
+  it("ends the placement on the last day, keeps the reason and frees the intern", async () => {
+    prismaMock.companyPlacement.findFirst.mockResolvedValue(open as never);
+    await pullOut(
       "profile-1",
-      { lastDay: "2026-07-15", reason: "The company closed my team." },
-      student
+      { lastDay: "2026-07-15", reason: "The company closed the team." },
+      coordinator
     );
     expect(prismaMock.companyPlacement.update).toHaveBeenCalledWith({
       where: { id: "pl-1" },
       data: expect.objectContaining({
-        retractionLastDay: d("2026-07-15"),
-        retractionReason: "The company closed my team.",
-        retractionFiledAt: expect.any(Date),
+        endedOn: d("2026-07-15"),
+        endReason: "RETRACTED",
+        retractionReason: "The company closed the team.",
+        retractionNotedById: "coord-1",
       }),
+    });
+    expect(prismaMock.studentProfile.update).toHaveBeenCalledWith({
+      where: { id: "profile-1" },
+      data: { companyId: null, positionTitle: null },
     });
     expect(prismaMock.auditLog.create).toHaveBeenCalled();
   });
 
-  it("refuses staff, a last day before the start, and an intern with no company", async () => {
+  it("refuses interns and advisers, a last day before the start, and no company", async () => {
+    const body = { lastDay: "2026-07-15", reason: "x".repeat(12) };
+    await expect(pullOut("profile-1", body, student)).rejects.toThrow(ForbiddenError);
     await expect(
-      fileRetraction("profile-1", { lastDay: "2026-07-15", reason: "x".repeat(12) }, coordinator)
+      pullOut("profile-1", body, { id: "fa-1", role: Role.FACULTY_ADVISER })
     ).rejects.toThrow(ForbiddenError);
-    prismaMock.companyPlacement.findFirst.mockResolvedValue({
-      id: "pl-1",
-      startedOn: d("2026-06-01"),
-      company: { name: "Acme" },
-    } as never);
+    prismaMock.companyPlacement.findFirst.mockResolvedValue(open as never);
     await expect(
-      fileRetraction("profile-1", { lastDay: "2026-05-30", reason: "x".repeat(12) }, student)
+      pullOut("profile-1", { ...body, lastDay: "2026-05-30" }, coordinator)
     ).rejects.toThrow(PlacementStateError);
     prismaMock.companyPlacement.findFirst.mockResolvedValue(null);
-    await expect(
-      fileRetraction("profile-1", { lastDay: "2026-07-15", reason: "x".repeat(12) }, student)
-    ).rejects.toThrow("no current host company");
+    await expect(pullOut("profile-1", body, coordinator)).rejects.toThrow(
+      "no current host company"
+    );
   });
 });
 

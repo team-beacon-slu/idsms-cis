@@ -356,14 +356,14 @@ describe("company duplicates (FR-MOA-02)", () => {
     );
   });
 
-  it("won't move a placed intern to another company before a noted retraction", async () => {
+  it("won't move a placed intern to another company until the coordinator pulls them out", async () => {
     prismaMock.company.findUnique.mockResolvedValue({ deletedAt: null } as never);
     prismaMock.studentProfile.findUniqueOrThrow.mockResolvedValue({ id: "profile-1" } as never);
     prismaMock.companyPlacement.findFirst.mockResolvedValue({
       id: "pl-1",
       companyId: "c0",
     } as never);
-    await expect(joinCompany("c1", undefined, "student-1")).rejects.toThrow(/retraction/);
+    await expect(joinCompany("c1", undefined, "student-1")).rejects.toThrow(/pull you out/);
     expect(prismaMock.studentProfile.update).not.toHaveBeenCalled();
   });
 
