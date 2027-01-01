@@ -24,15 +24,15 @@ export default async function NewCompanyPage() {
         title={
           intern
             ? another
-              ? "Add your next host company"
-              : "Register your host company"
+              ? "Pick your next host company"
+              : "Pick your host company"
             : "Register a company"
         }
         description={
           intern
             ? another
-              ? "You were pulled out or transferred. Add the company (or the school) where you continue; your hours so far carry over. If it is already listed, pick it as you type its name."
-              : "Your adviser verifies it and the coordinator records the MOA. If your company is already listed, pick it as you type its name."
+              ? "You were pulled out or transferred. Pick the company (or the school) where you continue; your hours so far carry over."
+              : "Pick the company you were placed at from the registered list."
             : "Add a host company. Interns placed there can then pick it."
         }
       />

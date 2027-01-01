@@ -79,7 +79,11 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
   return (
     <Card className="max-w-2xl">
       <CardContent className="pt-6">
-        <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+        <form
+          className="space-y-5"
+          // An intern only picks (no create fields), so Enter must not submit.
+          onSubmit={showPositionTitle ? (e) => e.preventDefault() : handleSubmit(onSubmit)}
+        >
           <div className="space-y-2">
             <Label htmlFor="name">Company name</Label>
             <Input
@@ -93,7 +97,11 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
                 role="status"
                 className="space-y-2 rounded-lg border border-notice-border bg-notice p-3 text-sm text-notice-foreground"
               >
-                <p className="font-medium">Already registered? Use it instead of adding a copy.</p>
+                <p className="font-medium">
+                  {showPositionTitle
+                    ? "Registered companies with that name:"
+                    : "Already registered? Use it instead of adding a copy."}
+                </p>
                 <ul className="space-y-2">
                   {similar.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -123,70 +131,80 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
               </div>
             )}
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="address">Address</Label>
-            <Input
-              id="address"
-              {...register("address")}
-              {...errorProps("address", errors.address?.message as string | undefined)}
-            />
-            <FieldError
-              id="address-error"
-              message={errors.address?.message as string | undefined}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="workModality">Work setup</Label>
-            <select id="workModality" {...register("workModality")} className={selectClassName}>
-              {WORK_MODALITIES.map((modality) => (
-                <option key={modality} value={modality}>
-                  {WORK_MODALITY_LABEL[modality]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="supervisorName">Supervisor name</Label>
-              <Input
-                id="supervisorName"
-                {...register("supervisorName")}
-                {...errorProps(
-                  "supervisorName",
-                  errors.supervisorName?.message as string | undefined
-                )}
-              />
-              <FieldError
-                id="supervisorName-error"
-                message={errors.supervisorName?.message as string | undefined}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="supervisorContact">Supervisor contact</Label>
-              <Input
-                id="supervisorContact"
-                placeholder="Email or mobile number"
-                {...register("supervisorContact")}
-                {...errorProps(
-                  "supervisorContact",
-                  errors.supervisorContact?.message as string | undefined
-                )}
-              />
-              <FieldError
-                id="supervisorContact-error"
-                message={errors.supervisorContact?.message as string | undefined}
-              />
-            </div>
-          </div>
-          {showPositionTitle && (
-            <div className="space-y-2">
-              <Label htmlFor="positionTitle">Your position title</Label>
-              <Input id="positionTitle" {...register("positionTitle")} />
-            </div>
+          {showPositionTitle ? (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="positionTitle">Your position title (optional)</Label>
+                <Input id="positionTitle" {...register("positionTitle")} />
+              </div>
+              {/* Adviser note: interns pick a registered company; staff add new ones. */}
+              <p className="text-sm text-muted-foreground">
+                Type at least 3 letters of your company&apos;s name and choose &quot;This is my
+                company&quot;. Not listed? Ask your internship coordinator to add it.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="address">Address</Label>
+                <Input
+                  id="address"
+                  {...register("address")}
+                  {...errorProps("address", errors.address?.message as string | undefined)}
+                />
+                <FieldError
+                  id="address-error"
+                  message={errors.address?.message as string | undefined}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="workModality">Work setup</Label>
+                <select id="workModality" {...register("workModality")} className={selectClassName}>
+                  {WORK_MODALITIES.map((modality) => (
+                    <option key={modality} value={modality}>
+                      {WORK_MODALITY_LABEL[modality]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="supervisorName">Supervisor name</Label>
+                  <Input
+                    id="supervisorName"
+                    {...register("supervisorName")}
+                    {...errorProps(
+                      "supervisorName",
+                      errors.supervisorName?.message as string | undefined
+                    )}
+                  />
+                  <FieldError
+                    id="supervisorName-error"
+                    message={errors.supervisorName?.message as string | undefined}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="supervisorContact">Supervisor contact</Label>
+                  <Input
+                    id="supervisorContact"
+                    placeholder="Email or mobile number"
+                    {...register("supervisorContact")}
+                    {...errorProps(
+                      "supervisorContact",
+                      errors.supervisorContact?.message as string | undefined
+                    )}
+                  />
+                  <FieldError
+                    id="supervisorContact-error"
+                    message={errors.supervisorContact?.message as string | undefined}
+                  />
+                </div>
+              </div>
+              <Button type="submit" className="w-full cursor-pointer" disabled={isSubmitting}>
+                {isSubmitting ? "Registering..." : "Register company"}
+              </Button>
+            </>
           )}
-          <Button type="submit" className="w-full cursor-pointer" disabled={isSubmitting}>
-            {isSubmitting ? "Registering..." : "Register company"}
-          </Button>
         </form>
       </CardContent>
     </Card>
