@@ -19,7 +19,8 @@ export const ALLOWED_MOA_TRANSITIONS: Record<MoaStatus, MoaStatus[]> = {
   [MoaStatus.DRAFTING]: [MoaStatus.PENDING],
   [MoaStatus.PENDING]: [MoaStatus.FOR_HTE_REVIEW],
   [MoaStatus.FOR_HTE_REVIEW]: [MoaStatus.FOR_UNIVERSITY_REVIEW],
-  [MoaStatus.FOR_UNIVERSITY_REVIEW]: [MoaStatus.APPROVED_ACTIVE],
+  // Adviser note: SLU can send it back to the company for corrections.
+  [MoaStatus.FOR_UNIVERSITY_REVIEW]: [MoaStatus.APPROVED_ACTIVE, MoaStatus.FOR_HTE_REVIEW],
   [MoaStatus.APPROVED_ACTIVE]: [MoaStatus.EXPIRING, MoaStatus.ARCHIVED],
   [MoaStatus.EXPIRING]: [MoaStatus.EXPIRED, MoaStatus.APPROVED_ACTIVE, MoaStatus.ARCHIVED],
   [MoaStatus.EXPIRED]: [MoaStatus.ARCHIVED],
@@ -361,6 +362,7 @@ export interface CreateMoaRecordInput {
   documentPath?: string;
   validFrom: Date;
   validTo: Date;
+  status?: MoaStatus;
   programsCovered: MoaRecord["programsCovered"];
 }
 
@@ -382,6 +384,7 @@ export async function createMoaRecord(
         validFrom: input.validFrom,
         validTo: input.validTo,
         programsCovered: input.programsCovered,
+        status: input.status, // a signed MOA is recorded as signed, not walked through 4 steps
       },
     });
     await logEvent(
@@ -403,7 +406,8 @@ export async function updateMoaRecordStatus(
   moaId: string,
   newStatus: MoaStatus,
   actingUserId: string,
-  ipAddress?: string | null
+  ipAddress?: string | null,
+  remarks?: string
 ): Promise<MoaRecord> {
   return prisma.$transaction(async (tx) => {
     const current = await tx.moaRecord.findUniqueOrThrow({ where: { id: moaId } });
@@ -423,12 +427,30 @@ export async function updateMoaRecordStatus(
         entityType: "MoaRecord",
         entityId: moaId,
         ipAddress,
-        detail: { from: current.status, to: newStatus },
+        // The remarks live on the change itself: the MOA's history reads step by step.
+        detail: { from: current.status, to: newStatus, ...(remarks && { remarks }) },
       },
       tx
     );
     return updated;
   });
+}
+
+// The newest remark given with a status change, per MOA (they live on the audit entries).
+export async function latestMoaRemarks(moaIds: string[]): Promise<Map<string, string>> {
+  const changes = await prisma.auditLog.findMany({
+    where: { action: "MOA_STATUS_CHANGED", entityType: "MoaRecord", entityId: { in: moaIds } },
+    orderBy: { timestamp: "desc" },
+    select: { entityId: true, detail: true },
+  });
+  const latest = new Map<string, string>();
+  for (const c of changes) {
+    const remarks = (c.detail as { remarks?: unknown } | null)?.remarks;
+    if (c.entityId && typeof remarks === "string" && !latest.has(c.entityId)) {
+      latest.set(c.entityId, remarks);
+    }
+  }
+  return latest;
 }
 
 export async function listMoaRecordsForCompany(companyId: string): Promise<MoaRecord[]> {

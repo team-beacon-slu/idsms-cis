@@ -244,6 +244,34 @@ describe("updateMoaRecordStatus", () => {
     expect(prismaMock.moaRecord.update).not.toHaveBeenCalled();
   });
 
+  it("sends it back to the company from SLU review, with the remarks on the change", async () => {
+    prismaMock.moaRecord.findUniqueOrThrow.mockResolvedValue({
+      id: "moa-1",
+      status: MoaStatus.FOR_UNIVERSITY_REVIEW,
+    } as never);
+    prismaMock.moaRecord.update.mockResolvedValue({ id: "moa-1" } as never);
+
+    await updateMoaRecordStatus(
+      "moa-1",
+      MoaStatus.FOR_HTE_REVIEW,
+      "coord-1",
+      null,
+      "Clause 4 needs the HTE's seal"
+    );
+
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          detail: {
+            from: MoaStatus.FOR_UNIVERSITY_REVIEW,
+            to: MoaStatus.FOR_HTE_REVIEW,
+            remarks: "Clause 4 needs the HTE's seal",
+          },
+        }),
+      })
+    );
+  });
+
   it("rejects any transition out of the terminal ARCHIVED state", async () => {
     prismaMock.moaRecord.findUniqueOrThrow.mockResolvedValue({
       id: "moa-1",

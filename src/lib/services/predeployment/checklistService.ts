@@ -130,13 +130,21 @@ export const PARTNER_SELECT = {
   isForeign: true,
   moaRecords: {
     where: { status: { in: [MoaStatus.APPROVED_ACTIVE, MoaStatus.EXPIRING] }, archivedAt: null },
-    select: { id: true },
+    orderBy: { validTo: "desc" },
+    select: { validTo: true },
     take: 1,
   },
 } satisfies Prisma.CompanySelect;
 
-export const isPartner = (company: { moaRecords?: unknown[] } | null | undefined) =>
-  (company?.moaRecords?.length ?? 0) > 0;
+// Audit bug: a signed MOA past its end date still counted as a partner (its status only
+// changes when someone moves it), so the end date decides, checked when asked.
+export const isPartner = (
+  company: { moaRecords?: { validTo: Date }[] } | null | undefined,
+  now: Date = new Date()
+) => {
+  const today = new Date(now.toISOString().slice(0, 10));
+  return (company?.moaRecords ?? []).some((m) => m.validTo >= today);
+};
 
 const CONTEXT_SELECT = {
   startBeforeMoaAllowed: true,

@@ -9,6 +9,7 @@ import { requireUserPage } from "@/lib/auth/session";
 import {
   ALLOWED_MOA_TRANSITIONS,
   getCompany,
+  latestMoaRemarks,
   listMoaRecordsForCompany,
 } from "@/lib/services/predeployment/companyService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -132,6 +133,8 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
   const [moaRecords, feedback] = isStaff
     ? await Promise.all([listMoaRecordsForCompany(params.id), getCompanyFeedback(params.id)])
     : [[], null];
+  const moaRemarks =
+    moaRecords.length > 0 ? await latestMoaRemarks(moaRecords.map((m) => m.id)) : new Map();
   const [placements, visits] = isStaff
     ? await Promise.all([listPlacementsForCompany(params.id), listVisits(params.id)])
     : [[], []];
@@ -232,7 +235,25 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                   {moaRecords.map((moa) => (
                     <TableRow key={moa.id}>
                       <TableCell>
-                        <StatusBadge status={moa.status} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={moa.status} />
+                          {/* shortcut: only Drive links are shown; an uploaded file (API only) needs a file route. */}
+                          {moa.documentUrl && (
+                            <a
+                              href={moa.documentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-primary underline"
+                            >
+                              MOA file
+                            </a>
+                          )}
+                        </div>
+                        {moaRemarks.get(moa.id) && (
+                          <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                            {moaRemarks.get(moa.id)}
+                          </p>
+                        )}
                       </TableCell>
                       <TableCell>{formatCalendarDate(new Date(moa.validFrom))}</TableCell>
                       <TableCell>{formatCalendarDate(new Date(moa.validTo))}</TableCell>
@@ -241,6 +262,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <MoaStatusActions
                             moaId={moa.id}
+                            current={moa.status}
                             nextStatuses={ALLOWED_MOA_TRANSITIONS[moa.status]}
                           />
                           <Link
