@@ -50,9 +50,10 @@ export function ChecklistGrid({
       .filter((i) => i.uploaded && i.status === "PENDING")
       .map((i) => i.id)
   );
-  // Ids a checkbox can select (pending items) in one column or one intern's row.
-  const pendingIn = (items: Array<{ id: string; status: string } | undefined>) =>
-    items.filter((i) => i?.status === "PENDING").map((i) => i!.id);
+  // Ids a column or row checkbox selects: pending items the intern marked uploaded, so one
+  // tick never approves a requirement nobody submitted (a paper copy: tick its own box).
+  const pendingIn = (items: Array<{ id: string; status: string; uploaded: boolean } | undefined>) =>
+    items.filter((i) => i?.status === "PENDING" && i.uploaded).map((i) => i!.id);
   const columnIds = (c: string) => pendingIn(rows.map((r) => r.items[c]));
   const rowIds = (r: GridRow) => pendingIn(Object.values(r.items));
   const allSelected = (ids: string[]) => ids.length > 0 && ids.every((id) => selected.has(id));

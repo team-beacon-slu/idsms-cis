@@ -193,8 +193,8 @@ export default async function MyStudentsPage(props: {
           <CardHeader>
             <CardTitle>Endorsement letters</CardTitle>
             <CardDescription>
-              Generate letters for a whole class group. Students without all 9 requirements approved
-              are skipped.
+              Generate letters for a whole class group. Students without every required item
+              approved are skipped.
             </CardDescription>
           </CardHeader>
           <CardContent>
