@@ -222,7 +222,11 @@ export default async function WeeklyReportsPage(props: {
       : r.status === "RETURNED" || !isWeeklyReportLate(r.weekEnd)
         ? "todo"
         : "missing";
-  const todo = reports.filter((r) => sectionOf(r) === "todo").reverse();
+  // Returned weeks lead To do (and so open first): the adviser is waiting on them.
+  const todo = reports
+    .filter((r) => sectionOf(r) === "todo")
+    .reverse()
+    .sort((a, b) => Number(b.status === "RETURNED") - Number(a.status === "RETURNED"));
   const missing = reports.filter((r) => sectionOf(r) === "missing").reverse();
   const submitted = reports.filter((r) => sectionOf(r) === "submitted");
   // Weeks since the first report with no report yet: shown with a Start button, never created
@@ -473,18 +477,18 @@ export default async function WeeklyReportsPage(props: {
     );
   }
 
+  // Printing approved weeks is rare for the intern: it sits with them under Submitted,
+  // not above this week's work. Staff keep it in the header.
+  const printButton = reports.some((r) => r.status === "APPROVED" || r.status === "REGARDED") && (
+    <BatchPrintButton interns={[{ id: params.studentProfileId, name: profile?.fullName ?? "" }]} />
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Weekly reports"
         description="Daily accomplishments for each week. Due every Tuesday."
-        actions={
-          reports.some((r) => r.status === "APPROVED" || r.status === "REGARDED") && (
-            <BatchPrintButton
-              interns={[{ id: params.studentProfileId, name: profile?.fullName ?? "" }]}
-            />
-          )
-        }
+        actions={!isOwner && printButton}
       />
       <p className="text-sm text-muted-foreground">
         <Link
@@ -595,6 +599,7 @@ export default async function WeeklyReportsPage(props: {
             }
             open={todoCount > 0}
           >
+            {todo.filter((r) => r.status === "RETURNED").map((r) => renderWeek(r))}
             {notStartedTodo.map((w) => (
               <NotStartedWeek
                 key={toDateKey(w.weekStart)}
@@ -604,7 +609,7 @@ export default async function WeeklyReportsPage(props: {
                 late={false}
               />
             ))}
-            {todo.map((r) => renderWeek(r))}
+            {todo.filter((r) => r.status !== "RETURNED").map((r) => renderWeek(r))}
           </WeekSection>
           <WeekSection
             title="Missing"
@@ -638,6 +643,7 @@ export default async function WeeklyReportsPage(props: {
             })()}
             open={false}
           >
+            {printButton && <div>{printButton}</div>}
             {submitted.map((r) => renderWeek(r))}
           </WeekSection>
         </div>

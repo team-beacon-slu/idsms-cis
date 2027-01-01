@@ -132,7 +132,8 @@ export function ChecklistGrid({
           </Button>
         )}
       </div>
-      <div className="overflow-x-auto rounded-lg border border-border">
+      {/* relative: the headers' sr-only labels are absolute and would otherwise widen the page on phones. */}
+      <div className="relative overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
           <caption className="sr-only">
             Checklist status for each intern. Ticked boxes are approved together.

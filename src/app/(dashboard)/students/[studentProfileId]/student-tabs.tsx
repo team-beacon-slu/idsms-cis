@@ -17,7 +17,10 @@ const TABS = [
 export function StudentTabs({ base }: { base: string }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="This intern's records" className="-mx-1 overflow-x-auto">
+    <nav
+      aria-label="This intern's records"
+      className="-mx-1 [scrollbar-width:none] overflow-x-auto"
+    >
       <ul className="flex w-max gap-1 px-1">
         {TABS.map(([segment, label]) => {
           const href = `${base}/${segment}`;
