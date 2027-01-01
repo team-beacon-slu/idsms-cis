@@ -127,7 +127,7 @@ it("a forgotten password goes to the active Super admins, in the app and by emai
     expect.objectContaining({
       userIds: ["admin-1"],
       trigger: "PASSWORD_RESET",
-      link: "/users",
+      link: "/users?q=juan%40slu.edu.ph",
       email: true,
       body: expect.stringContaining("juan@slu.edu.ph"),
     })

@@ -96,7 +96,7 @@ export async function notifyPasswordResetRequested(userId: string) {
     trigger: "PASSWORD_RESET",
     title: "Password reset requested",
     body: `${who.fullName ?? who.email} (${who.email}) can't sign in and asked for a new password. Open Users and choose Reset password.`,
-    link: "/users",
+    link: `/users?q=${encodeURIComponent(who.email)}`,
     email: true,
   });
 }

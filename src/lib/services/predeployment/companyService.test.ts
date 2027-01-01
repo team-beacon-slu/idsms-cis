@@ -72,7 +72,7 @@ describe("createCompany", () => {
     });
   });
 
-  it("logs a COMPANY_CREATED audit event", async () => {
+  it("saves the contact person apart from the supervisor and logs COMPANY_CREATED", async () => {
     prismaMock.company.create.mockResolvedValue({ id: "company-1" } as never);
 
     await createCompany(
@@ -82,10 +82,14 @@ describe("createCompany", () => {
         workModality: "ON_SITE",
         supervisorName: "Jane",
         supervisorContact: "jane@acme.test",
+        contactName: "Ana Cruz",
       },
       { id: "admin-1", role: Role.SUPER_ADMIN }
     );
 
+    expect(prismaMock.company.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ supervisorName: "Jane", contactName: "Ana Cruz" }),
+    });
     expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ action: "COMPANY_CREATED", entityId: "company-1" }),
