@@ -1,6 +1,6 @@
 // User management, RBAC, bulk CSV/Excel import, session revocation.
 // See PRD Module 1 (FR-UM-*), especially FR-UM-11 (instant session revocation).
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { Prisma, PrismaClient, Program, Role, User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -453,63 +453,6 @@ export async function adminResetPassword(
     );
   });
   return { temporaryPassword };
-}
-
-export type CompletePasswordResetResult =
-  { ok: true } | { ok: false; reason: "INVALID_OR_EXPIRED_TOKEN" };
-
-// FR-UM-11(d). Deliberately does NOT clear lockedUntil — per FR-UM-10 a reset
-// does not lift a lockout, only the 15-minute timer or a Super Admin unlock does.
-export async function completePasswordReset(
-  rawToken: string,
-  newPassword: string,
-  ipAddress?: string | null
-): Promise<CompletePasswordResetResult> {
-  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-  const invalid = { ok: false, reason: "INVALID_OR_EXPIRED_TOKEN" } as const;
-
-  const resetToken = await prisma.passwordResetToken.findUnique({ where: { tokenHash } });
-  if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
-    return invalid;
-  }
-  // bcrypt runs before the transaction so a slow hash can't hit its 5 s timeout.
-  const hashedPassword = await hashPassword(newPassword);
-
-  return prisma.$transaction(async (tx) => {
-    const now = new Date();
-    // The conditional claim makes the link single-use even when two requests race.
-    const { count } = await tx.passwordResetToken.updateMany({
-      where: { id: resetToken.id, usedAt: null },
-      data: { usedAt: now },
-    });
-    if (count === 0) return invalid;
-
-    await tx.user.update({
-      where: { id: resetToken.userId },
-      data: { hashedPassword, mustResetPassword: false },
-    });
-
-    // Older links in the user's inbox stop working once the password changes.
-    await tx.passwordResetToken.updateMany({
-      where: { userId: resetToken.userId, usedAt: null },
-      data: { usedAt: now },
-    });
-
-    await revokeSessionsForUser(resetToken.userId, tx);
-
-    await logEvent(
-      {
-        userId: resetToken.userId,
-        action: "PASSWORD_RESET_COMPLETED",
-        entityType: "User",
-        entityId: resetToken.userId,
-        ipAddress,
-      },
-      tx
-    );
-
-    return { ok: true };
-  });
 }
 
 export type ChangePasswordResult =

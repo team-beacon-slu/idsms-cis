@@ -6,7 +6,6 @@ import {
   bulkImportStudents,
   previewBulkImport,
   changePassword,
-  completePasswordReset,
   countOtherSessions,
   createUser,
   signOutOtherSessions,
@@ -453,117 +452,10 @@ describe("FR-UM-11 session revocation triggers", () => {
     expect(prismaMock.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1" } });
   });
 
-  it("completePasswordReset revokes sessions on success (trigger d)", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      tokenHash: "hash",
-      expiresAt: new Date(Date.now() + 60 * 1000),
-      usedAt: null,
-      createdAt: new Date(),
-    } as never);
-    prismaMock.passwordResetToken.updateMany.mockResolvedValue({ count: 1 } as never);
+  it("a Super admin password reset revokes the person's sessions (trigger d)", async () => {
+    await adminResetPassword("user-1", "admin-1");
 
-    const result = await completePasswordReset("raw-token", "new-password");
-
-    expect(result).toEqual({ ok: true });
     expect(prismaMock.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1" } });
-  });
-});
-
-describe("completePasswordReset", () => {
-  it("rejects a token that doesn't exist", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue(null);
-
-    const result = await completePasswordReset("bad-token", "new-password");
-
-    expect(result).toEqual({ ok: false, reason: "INVALID_OR_EXPIRED_TOKEN" });
-    expect(prismaMock.session.deleteMany).not.toHaveBeenCalled();
-  });
-
-  it("rejects an already-used token", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      tokenHash: "hash",
-      expiresAt: new Date(Date.now() + 60 * 1000),
-      usedAt: new Date(),
-      createdAt: new Date(),
-    } as never);
-
-    const result = await completePasswordReset("raw-token", "new-password");
-
-    expect(result).toEqual({ ok: false, reason: "INVALID_OR_EXPIRED_TOKEN" });
-  });
-
-  it("rejects an expired token", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      tokenHash: "hash",
-      expiresAt: new Date(Date.now() - 1000),
-      usedAt: null,
-      createdAt: new Date(),
-    } as never);
-
-    const result = await completePasswordReset("raw-token", "new-password");
-
-    expect(result).toEqual({ ok: false, reason: "INVALID_OR_EXPIRED_TOKEN" });
-  });
-
-  it("does not touch lockedUntil on success (FR-UM-10: reset does not lift a lockout)", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      tokenHash: "hash",
-      expiresAt: new Date(Date.now() + 60 * 1000),
-      usedAt: null,
-      createdAt: new Date(),
-    } as never);
-    prismaMock.passwordResetToken.updateMany.mockResolvedValue({ count: 1 } as never);
-
-    await completePasswordReset("raw-token", "new-password");
-
-    expect(prismaMock.user.update).toHaveBeenCalledWith({
-      where: { id: "user-1" },
-      data: { hashedPassword: "new-hashed-password", mustResetPassword: false },
-    });
-  });
-
-  it("refuses a link that a simultaneous reset already used", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      tokenHash: "hash",
-      expiresAt: new Date(Date.now() + 60 * 1000),
-      usedAt: null,
-      createdAt: new Date(),
-    } as never);
-    prismaMock.passwordResetToken.updateMany.mockResolvedValue({ count: 0 } as never);
-
-    const result = await completePasswordReset("raw-token", "new-password");
-
-    expect(result).toEqual({ ok: false, reason: "INVALID_OR_EXPIRED_TOKEN" });
-    expect(prismaMock.user.update).not.toHaveBeenCalled();
-  });
-
-  it("using a link invalidates the user's other unused reset links", async () => {
-    prismaMock.passwordResetToken.findUnique.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      tokenHash: "hash",
-      expiresAt: new Date(Date.now() + 60 * 1000),
-      usedAt: null,
-      createdAt: new Date(),
-    } as never);
-    prismaMock.passwordResetToken.updateMany.mockResolvedValue({ count: 1 } as never);
-
-    await completePasswordReset("raw-token", "new-password");
-
-    expect(prismaMock.passwordResetToken.updateMany).toHaveBeenCalledWith({
-      where: { userId: "user-1", usedAt: null },
-      data: { usedAt: expect.any(Date) },
-    });
   });
 });
 
