@@ -9,6 +9,7 @@ import { requireUserPage } from "@/lib/auth/session";
 import {
   ALLOWED_MOA_TRANSITIONS,
   getCompany,
+  listCompanySupervisors,
   latestMoaRemarks,
   listMoaRecordsForCompany,
 } from "@/lib/services/predeployment/companyService";
@@ -38,6 +39,7 @@ import {
   VisitForm,
 } from "./placement-actions";
 import { PlacementHistory } from "../placement-history";
+import { CompanySupervisors, ContactPersonForm } from "./company-contacts";
 import {
   listPlacementsForCompany,
   PULL_OUT_ROLES,
@@ -143,6 +145,8 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
     myPlacements.find((p) => p.companyId === company.id && p.endedOn === null) ?? null;
   // The intern sees their own current supervisor (after a change), not just the company's.
   const mySupervisor = myPlacement?.supervisors.at(-1);
+  // Staff keep it; the intern picks from it on a change of supervisor (adviser notes).
+  const supervisorList = isStaff || myPlacement ? await listCompanySupervisors(company.id) : [];
   const canReply = REPLY_EDITORS.includes(user.role);
   const canAddDays = user.role === Role.DEPARTMENT_COORDINATOR || user.role === Role.SUPER_ADMIN;
   const canPullOut = PULL_OUT_ROLES.includes(user.role);
@@ -193,6 +197,16 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                 <CompanyVerifyToggle companyId={company.id} isVerified={company.isVerified} />
                 <CompanyForeignToggle companyId={company.id} isForeign={company.isForeign} />
               </div>
+              {/* Adviser notes: the contact person is for staff; interns never see it. */}
+              <h2 className="mt-4 mb-2 text-sm font-semibold">Contact person</h2>
+              <ContactPersonForm
+                companyId={company.id}
+                initial={{
+                  contactName: company.contactName ?? "",
+                  contactPosition: company.contactPosition ?? "",
+                  contactDetails: company.contactDetails ?? "",
+                }}
+              />
             </div>
           )}
         </CardContent>
@@ -303,12 +317,27 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
             </p>
           </CardHeader>
           <CardContent>
-            <SupervisorChangeForm placementId={myPlacement.id} />
+            <SupervisorChangeForm placementId={myPlacement.id} options={supervisorList} />
           </CardContent>
         </Card>
       )}
 
       <PlacementHistory placements={myPlacements} />
+
+      {isStaff && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Supervisors by department</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Everyone who supervises interns here. When an intern moves to another department, they
+              pick their new supervisor from this list.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <CompanySupervisors companyId={company.id} supervisors={supervisorList} />
+          </CardContent>
+        </Card>
+      )}
 
       {canAddDays && (
         <Card>
@@ -371,6 +400,14 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                           {p.endedOn
                             ? `${formatCalendarDate(p.endedOn)} (${p.endReason === "RETRACTED" ? "retracted" : "completed"})`
                             : "now"}
+                          {!p.endedOn && (
+                            <>
+                              {" · supervisor: "}
+                              {p.supervisors[0]
+                                ? `${p.supervisors[0].department ? `${p.supervisors[0].department} · ` : ""}${p.supervisors[0].supervisorName}`
+                                : company.supervisorName}
+                            </>
+                          )}
                         </span>
                       </span>
                       {canPullOut && !p.endedOn && !p.retractionFiledAt && (

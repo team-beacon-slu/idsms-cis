@@ -1,3 +1,4 @@
+import { z } from "zod";
 // Company profile + MOA lifecycle management. See PRD Module 2 (FR-MOA-*).
 import { Company, MoaRecord, MoaStatus, Prisma, PrismaClient, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -268,6 +269,10 @@ export async function mergeCompanies(
       where: { companyId: { in: ids } },
       data: { companyId: keepId },
     });
+    await tx.companySupervisor.updateMany({
+      where: { companyId: { in: ids } },
+      data: { companyId: keepId },
+    });
     await tx.company.updateMany({ where: { id: { in: ids } }, data: { deletedAt: new Date() } });
     await logEvent(
       {
@@ -290,6 +295,9 @@ export interface UpdateCompanyInput {
   supervisorName?: string;
   supervisorContact?: string;
   isForeign?: boolean;
+  contactName?: string | null;
+  contactPosition?: string | null;
+  contactDetails?: string | null;
 }
 
 // FR-MOA-06: edit/verify is staff-only — enforced by the route's requireRole,
@@ -348,6 +356,70 @@ export async function listCompanies(filters: { search?: string } = {}): Promise<
 
 export async function getCompany(companyId: string): Promise<Company | null> {
   return prisma.company.findUnique({ where: { id: companyId } });
+}
+
+// Adviser notes (035): the company's supervisors per department, kept by staff (the route
+// checks the role). An intern picks from this list when their supervisor changes.
+export const companySupervisorSchema = z.object({
+  department: z.string().trim().min(1, "Enter the department").max(120),
+  name: z.string().trim().min(2, "Enter the supervisor's full name").max(200),
+  position: z.string().trim().max(200).optional(),
+  contact: z.string().trim().min(3, "Enter an email or phone number").max(200),
+});
+
+export async function listCompanySupervisors(companyId: string) {
+  return prisma.companySupervisor.findMany({
+    where: { companyId },
+    orderBy: [{ department: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function addCompanySupervisor(
+  companyId: string,
+  input: unknown,
+  actingUserId: string,
+  ipAddress?: string | null
+) {
+  const data = companySupervisorSchema.parse(input);
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.companySupervisor.create({
+      data: { companyId, ...data, position: data.position || null, createdBy: actingUserId },
+    });
+    await logEvent(
+      {
+        userId: actingUserId,
+        action: "COMPANY_SUPERVISOR_ADDED",
+        entityType: "Company",
+        entityId: companyId,
+        ipAddress,
+        detail: { department: data.department, name: data.name },
+      },
+      tx
+    );
+    return row;
+  });
+}
+
+// Safe to delete: each change of supervisor kept its own copy (placement_supervisors).
+export async function removeCompanySupervisor(
+  id: string,
+  actingUserId: string,
+  ipAddress?: string | null
+) {
+  await prisma.$transaction(async (tx) => {
+    const row = await tx.companySupervisor.delete({ where: { id } });
+    await logEvent(
+      {
+        userId: actingUserId,
+        action: "COMPANY_SUPERVISOR_REMOVED",
+        entityType: "Company",
+        entityId: row.companyId,
+        ipAddress,
+        detail: { department: row.department, name: row.name },
+      },
+      tx
+    );
+  });
 }
 
 export interface CreateMoaRecordInput {

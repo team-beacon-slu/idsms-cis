@@ -116,8 +116,16 @@ describe("changeSupervisor", () => {
     studentProfileId: "profile-1",
     startedOn: d("2026-06-01"),
     endedOn: null,
-    company: { name: "Acme" },
+    company: { id: "co-1", name: "Acme" },
   };
+  const rosa = {
+    id: "11111111-1111-4111-8111-111111111111",
+    department: "Radiology",
+    name: "Rosa Reyes",
+    position: "Head nurse",
+    contact: "rosa@acme.test",
+  };
+  beforeEach(() => prismaMock.companySupervisor.findMany.mockResolvedValue([] as never));
   const input = {
     supervisorName: "Rosa Reyes",
     supervisorContact: "rosa@acme.test",
@@ -157,6 +165,50 @@ describe("changeSupervisor", () => {
     await expect(
       changeSupervisor("pl-1", { ...input, effectiveFrom: "2999-01-01" }, student)
     ).rejects.toThrow(PlacementStateError);
+  });
+
+  it("copies the picked supervisor and department from the company's list (adviser notes)", async () => {
+    prismaMock.companyPlacement.findUnique.mockResolvedValue(open as never);
+    prismaMock.companySupervisor.findMany.mockResolvedValue([rosa] as never);
+    prismaMock.placementSupervisor.create.mockResolvedValue({ id: "ps-2" } as never);
+
+    await changeSupervisor(
+      "pl-1",
+      { companySupervisorId: rosa.id, effectiveFrom: "2026-07-01" },
+      student
+    );
+
+    expect(prismaMock.companySupervisor.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { companyId: "co-1" } })
+    );
+    expect(prismaMock.placementSupervisor.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        supervisorName: "Rosa Reyes",
+        supervisorPosition: "Head nurse",
+        supervisorContact: "rosa@acme.test",
+        department: "Radiology",
+      }),
+    });
+  });
+
+  it("once the company has a list, refuses a typed name and someone not on it", async () => {
+    prismaMock.companyPlacement.findUnique.mockResolvedValue(open as never);
+    prismaMock.companySupervisor.findMany.mockResolvedValue([rosa] as never);
+    await expect(changeSupervisor("pl-1", input, student)).rejects.toThrow(/from the company/);
+    await expect(
+      changeSupervisor(
+        "pl-1",
+        {
+          companySupervisorId: "22222222-2222-4222-8222-222222222222",
+          effectiveFrom: "2026-07-01",
+        },
+        student
+      )
+    ).rejects.toThrow(/isn't on this company's list/);
+    await expect(
+      changeSupervisor("pl-1", { effectiveFrom: "2026-07-01" }, student)
+    ).rejects.toThrow();
+    expect(prismaMock.placementSupervisor.create).not.toHaveBeenCalled();
   });
 });
 

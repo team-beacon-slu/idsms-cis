@@ -25,6 +25,10 @@ export const updateCompanySchema = z.object({
   supervisorContact: z.string().min(1).optional(),
   isForeign: z.boolean().optional(),
   isVerified: z.boolean().optional(),
+  // Adviser notes (035): the contact person, staff only; an empty field clears it.
+  contactName: z.string().trim().max(200).transform((v) => v || null).optional(),
+  contactPosition: z.string().trim().max(200).transform((v) => v || null).optional(),
+  contactDetails: z.string().trim().max(200).transform((v) => v || null).optional(),
 });
 
 // Validated against the route's *assembled* object (after it resolves
