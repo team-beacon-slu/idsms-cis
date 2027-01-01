@@ -994,7 +994,7 @@ export async function listUsers(filters: ListUsersFilters = {}) {
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { studentProfile: { select: { fullName: true, studentNumber: true } } },
+      include: { studentProfile: { select: { id: true, fullName: true, studentNumber: true } } },
     }),
     prisma.user.count({ where }),
   ]);
@@ -1004,6 +1004,7 @@ export async function listUsers(filters: ListUsersFilters = {}) {
       ...toSafeUser(u),
       name: u.studentProfile?.fullName || u.fullName || null,
       studentNumber: u.studentProfile?.studentNumber ?? null,
+      studentProfileId: u.studentProfile?.id ?? null,
     })),
     total,
     page,

@@ -43,6 +43,7 @@ const paramSchema = {
   semesterId: z.string().uuid(),
   program: z.nativeEnum(Program),
   status: z.enum(STATUS_VALUES),
+  classGroupId: z.string().uuid(),
 };
 
 // Invalid or repeated values are treated as unset; a page must never throw on a
@@ -67,6 +68,7 @@ export async function CoordinatorDashboard({
   const semesterId = parseParam(searchParams, "semesterId");
   const program = parseParam(searchParams, "program");
   const status = parseParam(searchParams, "status");
+  const classGroupId = parseParam(searchParams, "classGroupId");
 
   // Independent fetches run together; only the rows depend on the semester.
   const [requestedSemester, semesters, expiringMoas, totalCompanies, verifiedCompanies, waiting] =
@@ -93,13 +95,18 @@ export async function CoordinatorDashboard({
         ...(program ? { program } : {}),
       })
     : [];
-  const rows = filterRows(allRows, { status });
+  const rows = filterRows(allRows, { status, classGroupId });
+  // The classes that have students in this semester (and program), by name.
+  const classes = [...new Map(allRows.map((r) => [r.classGroupId, r.classGroup]))]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const programs = summarizeByProgram(allRows).sort((a, b) => a.program.localeCompare(b.program));
 
   const exportParams = new URLSearchParams();
   if (semesterId && !semesterNotFound) exportParams.set("semesterId", semesterId);
   if (program) exportParams.set("program", program);
   if (status) exportParams.set("status", status);
+  if (classGroupId) exportParams.set("classGroupId", classGroupId);
   const exportQuery = exportParams.toString();
   const exportHref = `/api/compliance/export${exportQuery ? `?${exportQuery}` : ""}`;
   // The weekly summary takes the same semester/program filters; its status
@@ -256,6 +263,8 @@ export async function CoordinatorDashboard({
             semesterId={semesterId}
             program={program}
             status={status}
+            classes={classes}
+            classGroupId={classGroupId}
           />
           {semesterNotFound && (
             <p

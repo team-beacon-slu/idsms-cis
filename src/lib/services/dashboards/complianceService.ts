@@ -404,12 +404,17 @@ export function summarize(rows: ComplianceRow[]): {
   };
 }
 
-// Program is filtered in the query; status is derived, so it is filtered here.
+// Program is filtered in the query; status is derived and the class (adviser note: sort by
+// class code) comes from the same rows, so both are filtered here.
 export function filterRows(
   rows: ComplianceRow[],
-  filter: { status?: ComplianceStatus }
+  filter: { status?: ComplianceStatus; classGroupId?: string }
 ): ComplianceRow[] {
-  return filter.status ? rows.filter((r) => r.status === filter.status) : rows;
+  return rows.filter(
+    (r) =>
+      (!filter.status || r.status === filter.status) &&
+      (!filter.classGroupId || r.classGroupId === filter.classGroupId)
+  );
 }
 
 export function summarizeByProgram(rows: ComplianceRow[]): Array<{

@@ -594,6 +594,11 @@ describe("filterRows", () => {
 
   it("returns an empty list when nothing matches", () => {
     expect(filterRows(rows, { status: "COMPLETED" })).toEqual([]);
+    // Adviser note: sort students by class code.
+    const byClass = filterRows(rows, { classGroupId: rows[0].classGroupId });
+    expect(byClass.length).toBeGreaterThan(0);
+    expect(byClass.every((r) => r.classGroupId === rows[0].classGroupId)).toBe(true);
+    expect(filterRows(rows, { classGroupId: "no-such-class" })).toEqual([]);
   });
 });
 

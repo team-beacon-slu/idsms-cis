@@ -173,9 +173,19 @@ export default async function UsersPage(props: {
               {users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <span className="block font-medium text-foreground">
-                      {user.name || user.email}
-                    </span>
+                    {/* Adviser note: a student's name opens their record. */}
+                    {user.studentProfileId ? (
+                      <Link
+                        href={`/students/${user.studentProfileId}/weekly-reports`}
+                        className="block font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+                      >
+                        {user.name || user.email}
+                      </Link>
+                    ) : (
+                      <span className="block font-medium text-foreground">
+                        {user.name || user.email}
+                      </span>
+                    )}
                     <span className="block text-xs text-muted-foreground">
                       {user.name ? user.email : null}
                       {user.studentNumber ? `${user.name ? " · " : ""}${user.studentNumber}` : null}

@@ -28,11 +28,15 @@ export function ComplianceFilters({
   semesterId,
   program,
   status,
+  classes,
+  classGroupId,
 }: {
   semesters: SemesterOption[];
   semesterId: string | undefined;
   program: Program | undefined;
   status: ComplianceStatus | undefined;
+  classes: Array<{ id: string; name: string }>;
+  classGroupId: string | undefined;
 }) {
   return (
     <form
@@ -74,6 +78,24 @@ export function ComplianceFilters({
           {Object.values(Program).map((p) => (
             <option key={p} value={p}>
               {p}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex max-w-full min-w-0 flex-col gap-1">
+        <label htmlFor="filter-class" className="text-xs font-medium text-muted-foreground">
+          Class
+        </label>
+        <select
+          id="filter-class"
+          name="classGroupId"
+          defaultValue={classGroupId ?? ""}
+          className={selectClass}
+        >
+          <option value="">All classes</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
             </option>
           ))}
         </select>
