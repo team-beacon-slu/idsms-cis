@@ -5,9 +5,90 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendJson } from "@/lib/utils/sendJson";
+import { WORK_MODALITY_LABEL } from "@/lib/utils/labels";
+
+// Staff fix a typo or a moved office; only staff add companies now, so only they can fix one.
+export function CompanyDetailsForm({
+  companyId,
+  initial,
+}: {
+  companyId: string;
+  initial: { name: string; address: string; workModality: keyof typeof WORK_MODALITY_LABEL };
+}) {
+  const router = useRouter();
+  const [form, setForm] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const set =
+    (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    const res = await sendJson(`/api/companies/${companyId}`, { method: "PATCH", body: form });
+    setPending(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Company details saved");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1">
+          <Label htmlFor="company-name">Company name</Label>
+          <Input
+            id="company-name"
+            required
+            maxLength={200}
+            value={form.name}
+            onChange={set("name")}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="company-address">Address</Label>
+          <Input
+            id="company-address"
+            required
+            maxLength={500}
+            value={form.address}
+            onChange={set("address")}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="company-modality">Work setup</Label>
+          <select
+            id="company-modality"
+            value={form.workModality}
+            onChange={set("workModality")}
+            className={selectClassName}
+          >
+            {Object.entries(WORK_MODALITY_LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <Button
+        type="submit"
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        className="cursor-pointer"
+      >
+        {pending ? "Saving..." : "Save company details"}
+      </Button>
+    </form>
+  );
+}
 
 // Adviser notes: the company's contact person, seen by staff only. Empty fields clear it.
 export function ContactPersonForm({

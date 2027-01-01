@@ -39,7 +39,7 @@ import {
   VisitForm,
 } from "./placement-actions";
 import { PlacementHistory } from "../placement-history";
-import { CompanySupervisors, ContactPersonForm } from "./company-contacts";
+import { CompanyDetailsForm, CompanySupervisors, ContactPersonForm } from "./company-contacts";
 import {
   listPlacementsForCompany,
   PULL_OUT_ROLES,
@@ -197,6 +197,15 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                 <CompanyVerifyToggle companyId={company.id} isVerified={company.isVerified} />
                 <CompanyForeignToggle companyId={company.id} isForeign={company.isForeign} />
               </div>
+              <h2 className="mt-4 mb-2 text-sm font-semibold">Company details</h2>
+              <CompanyDetailsForm
+                companyId={company.id}
+                initial={{
+                  name: company.name,
+                  address: company.address,
+                  workModality: company.workModality,
+                }}
+              />
               {/* Adviser notes: the contact person is for staff; interns never see it. */}
               <h2 className="mt-4 mb-2 text-sm font-semibold">Contact person</h2>
               <ContactPersonForm
