@@ -14,7 +14,7 @@ This guide describes every screen a student sees. The left menu (a slide-out men
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sign in** (`/login`)                           | Enter your SLU email and password. After **5 wrong passwords in a row** the account locks for **15 minutes**.                                                                         |
 | **Set a new password** (`/change-password`)      | Shown on your first login (or after a reset). You must set your own password before using anything else. You can return here later from your Profile to change it.                    |
-| **Reset your password** (`/auth/reset-password`) | Enter your email to receive a reset link, valid for **1 hour**. Using the link signs you out everywhere. A locked account stays locked until the 15 minutes pass, even after a reset. |
+| **Reset your password** (`/auth/reset-password`) | Enter your email; the Super admin is asked to reset it and gives you a temporary password, which you change at your next sign-in. A locked account stays locked until the 15 minutes pass. |
 
 Your session ends after **30 minutes of inactivity**. Sign in again to continue.
 
@@ -30,7 +30,7 @@ Your session ends after **30 minutes of inactivity**. Sign in again to continue.
 ## 3. My company (`/companies`)
 
 - **My company** opens your own host company (HTE). Students do not see the list of all companies.
-- If you have none yet, it opens **Register your host company** (`/companies/new`): company name, address, work modality (on-site, work from home, hybrid), supervisor name and contact, and your position title. Your adviser verifies it and the coordinator records the MOA.
+- If you have none yet, it opens **Which company are you placed at?** (`/companies/new`): type at least 3 letters of the company's name, choose **This is my company**, add your position title if you like, and confirm. Only companies the coordinator has registered are listed; if yours isn't, ask your internship coordinator to add it (Help lists who to ask).
 - MOA records are visible to staff only.
 
 ## 4. Calendar (`/calendar`)

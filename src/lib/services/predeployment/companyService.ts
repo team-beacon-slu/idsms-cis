@@ -135,7 +135,8 @@ const DUPLICATE_SIMILARITY = 0.6;
 // or one containing what was typed so far.
 export async function findSimilarCompanies(name: string) {
   const target = normalizeCompanyName(name);
-  if (target.length < 3) return [];
+  // A short key ("HP Inc" -> "hp") still finds its exact match; one or two typed letters don't search.
+  if (!target || name.trim().length < 3) return [];
   // target holds only [a-z0-9 ], so it is safe inside the LIKE patterns.
   return prisma.$queryRaw<Array<{ id: string; name: string; address: string | null }>>`
     select id, name, address
@@ -146,7 +147,7 @@ export async function findSimilarCompanies(name: string) {
     ) m
     where m.k <> ''
       and (extensions.similarity(m.k, ${target}) >= ${SUGGEST_SIMILARITY}
-        or (length(${target}) >= 4 and m.k like '%' || ${target} || '%')
+        or (length(${target}) >= 3 and m.k like '%' || ${target} || '%')
         or (length(m.k) >= 4 and ${target} like '%' || m.k || '%'))
     order by (m.k = ${target}) desc, extensions.similarity(m.k, ${target}) desc, m.name
     limit 5`;
@@ -308,7 +309,14 @@ export async function updateCompany(
   ipAddress?: string | null
 ): Promise<Company> {
   return prisma.$transaction(async (tx) => {
+    const before = await tx.company.findUnique({ where: { id: companyId } });
     const company = await tx.company.update({ where: { id: companyId }, data: input });
+    // Keep the old values: documents reprint from the live record, so a rename must be traceable.
+    const changes = Object.fromEntries(
+      Object.entries(input)
+        .filter(([key, value]) => String(before?.[key as keyof Company] ?? "") !== String(value ?? ""))
+        .map(([key, value]) => [key, { from: before?.[key as keyof Company] ?? null, to: value ?? null }])
+    );
     await logEvent(
       {
         userId: actingUserId,
@@ -316,6 +324,7 @@ export async function updateCompany(
         entityType: "Company",
         entityId: companyId,
         ipAddress,
+        detail: JSON.parse(JSON.stringify(changes)),
       },
       tx
     );

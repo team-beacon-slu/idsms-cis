@@ -96,13 +96,28 @@ describe("createCompany", () => {
 
 describe("updateCompany", () => {
   it("updates the given fields and logs COMPANY_UPDATED", async () => {
+    prismaMock.company.findUnique.mockResolvedValue({
+      id: "company-1",
+      name: "Old name",
+      address: "Baguio",
+    } as never);
     prismaMock.company.update.mockResolvedValue({ id: "company-1", name: "New name" } as never);
 
-    const result = await updateCompany("company-1", { name: "New name" }, "admin-1");
+    const result = await updateCompany(
+      "company-1",
+      { name: "New name", address: "Baguio" },
+      "admin-1"
+    );
 
     expect(result.name).toBe("New name");
+    // Only what changed is logged, with its old value.
     expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ action: "COMPANY_UPDATED" }) })
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: "COMPANY_UPDATED",
+          detail: { name: { from: "Old name", to: "New name" } },
+        }),
+      })
     );
   });
 });
@@ -321,6 +336,12 @@ describe("company duplicates (FR-MOA-02)", () => {
   it("does not search on one or two letters", async () => {
     await expect(findSimilarCompanies("Ac")).resolves.toEqual([]);
     expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("still searches a short company key such as HP Inc", async () => {
+    prismaMock.$queryRaw.mockResolvedValue([]);
+    await findSimilarCompanies("HP Inc");
+    expect(prismaMock.$queryRaw.mock.calls[0]).toContain("hp");
   });
 
   it("joins linked duplicate pairs into one group", async () => {

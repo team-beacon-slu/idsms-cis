@@ -700,7 +700,7 @@ _(Changed Nov 2026: the routes below are the built ones. Most pages are shared b
 ### Authentication
 
 - **Login Page (`/login`):** Left panel (IDSMS logo, branding). Right panel (SLU Email, Password, "Forgot password?", "Log in" CTA, security notices).
-- **Password Reset (`/auth/reset-password`, `/auth/reset-password/[token]`):** Email input, "Send Reset Link" CTA. 1-hour magic link validity.
+- **Password Reset (`/auth/reset-password`):** Email input; the request goes to the Super admin, who issues a temporary password (changed at next sign-in).
 - **First login (`/change-password`, `/onboarding`):** forced password change; privacy notice and terms consent.
 - **Public pages:** `/about`, `/privacy`, `/terms`.
 

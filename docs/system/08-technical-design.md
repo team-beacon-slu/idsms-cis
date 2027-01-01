@@ -233,8 +233,7 @@ Generated from `src/app/api/**/route.ts` (119 route files, 150 handlers), then c
 | GET    | `/api/auth/[...nextauth]`          | Public               | NextAuth sign-in and sign-out.                                                       |
 | POST   | `/api/auth/[...nextauth]`          | Public               | NextAuth sign-in and sign-out.                                                       |
 | POST   | `/api/auth/change-password`        | Signed in (own)      | Change the user's own password, including a temporary one.                           |
-| POST   | `/api/auth/reset-password/confirm` | Public (reset token) | Set a new password from a reset link and end all sessions.                           |
-| POST   | `/api/auth/reset-password/request` | Public               | Email a 1-hour reset link (the reply is the same whether or not the account exists). |
+| POST   | `/api/auth/reset-password/request` | Public               | Ask the Super admins to reset the account (the reply is the same whether or not the account exists). |
 
 #### `calendar`
 
@@ -281,7 +280,7 @@ Generated from `src/app/api/**/route.ts` (119 route files, 150 handlers), then c
 | POST   | `/api/companies/[id]/visits` | FA, DC, SA | Record a company visit or supervisor check-in.                                                       |
 | POST   | `/api/companies/merge`       | DC, SA     | Merge duplicate company records.                                                                     |
 | GET    | `/api/companies`             | FA, DC, SA | List or search companies.                                                                            |
-| POST   | `/api/companies`             | Signed in  | Register a company; a student links it to their own record, staff only to a student they can access. |
+| POST   | `/api/companies`             | Signed in  | Register a company (staff only; an intern picks a registered one via `/api/companies/[id]/join`). |
 | GET    | `/api/companies/similar`     | Signed in  | Find companies with a similar name (id, name and address only).                                      |
 
 #### `company-days`

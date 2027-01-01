@@ -202,9 +202,10 @@ export function SectionTabs({ role, studentProfileId }: { role: Role; studentPro
   return (
     <nav
       aria-label={group.label}
-      className="-mx-1 mb-5 [scrollbar-width:none] overflow-x-auto print:hidden"
+      // Tabs wrap instead of scrolling, so none hides off the right edge of a phone.
+      className="-mx-1 mb-5 print:hidden"
     >
-      <ul className="flex w-max gap-1 px-1">
+      <ul className="flex flex-wrap gap-1 px-1">
         {group.items.map(({ href, label, icon: Icon }) => {
           const active = href === current;
           return (
@@ -214,7 +215,7 @@ export function SectionTabs({ role, studentProfileId }: { role: Role; studentPro
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-200",
+                  "inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-200",
                   active
                     ? "bg-brand-50 font-semibold text-brand-900"
                     : "text-muted-foreground hover:bg-brand-50/60 hover:text-foreground"

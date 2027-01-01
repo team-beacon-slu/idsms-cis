@@ -49,11 +49,10 @@ graph LR
     subgraph Public
         L["/login"]
         RP["/auth/reset-password"]
-        RPT["/auth/reset-password/[token]"]
     end
     CP["/change-password<br/>(forced on first login)"]
     L --> CP
-    RP --> RPT --> L
+    RP --> L
     CP --> D
 
     D["/ Dashboard<br/>(role-specific)"]
@@ -165,7 +164,7 @@ Notes: sessions expire after 30 minutes of inactivity. A reset does not lift a l
 flowchart TD
     S0([First login]) --> S1["Account settings: set legal name"]
     S1 --> S2["Checklist: upload to Google Classroom,<br/>mark Uploaded to Classroom"]
-    S2 --> S3["My company: register your host company"]
+    S2 --> S3["My company: pick your host company"]
     S3 --> S4["Work Plan: submit planned tasks"]
     S4 --> S5{Coordinator<br/>decision}
     S5 -- Returned --> S4

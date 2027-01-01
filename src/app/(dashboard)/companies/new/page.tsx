@@ -6,7 +6,7 @@ import { PlacementHistory } from "../placement-history";
 import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Add company" };
+export const metadata: Metadata = { title: "Host company" };
 
 export default async function NewCompanyPage() {
   const user = await requireUserPage();
@@ -20,12 +20,13 @@ export default async function NewCompanyPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        back={{ href: "/companies", label: "Companies" }}
+        // Interns have no company list to go back to (/companies sends them here).
+        back={intern ? undefined : { href: "/companies", label: "Companies" }}
         title={
           intern
             ? another
-              ? "Pick your next host company"
-              : "Pick your host company"
+              ? "Which company are you at now?"
+              : "Which company are you placed at?"
             : "Register a company"
         }
         description={
