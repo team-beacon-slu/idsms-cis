@@ -57,6 +57,28 @@ function notifyAccountCreatedMany(userIds: string[]) {
   });
 }
 
+// Adviser note: one feedback box for everyone, read by the Super admins (in the app and email).
+export async function notifyFeedback(fromUserId: string, message: string) {
+  const [who, admins] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: fromUserId },
+      select: { email: true, fullName: true, role: true },
+    }),
+    prisma.user.findMany({
+      where: { role: Role.SUPER_ADMIN, isActive: true, deletedAt: null },
+      select: { id: true },
+    }),
+  ]);
+  if (!who || admins.length === 0) return;
+  await notify({
+    userIds: admins.map((a) => a.id),
+    trigger: "FEEDBACK",
+    title: `Feedback from ${who.fullName ?? who.email}`,
+    body: `${message}\n\n${who.email} · ${who.role}`,
+    email: true,
+  });
+}
+
 // 2 — adviser note (Dec 2026): a forgotten password goes to the Super admins, who reset it
 // from Users and pass on a temporary password. In the app and by email, since the admin may
 // not be signed in.
