@@ -29,14 +29,3 @@ export const changePasswordSchema = z
 export const requestPasswordResetSchema = z.object({
   email: emailSchema,
 });
-
-export const completePasswordResetSchema = z
-  .object({
-    token: z.string().min(1),
-    newPassword: passwordSchema,
-    confirmPassword: z.string().min(1),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
