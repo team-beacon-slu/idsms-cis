@@ -28,6 +28,8 @@ import { CompanyVerifyToggle } from "./company-verify-toggle";
 import { CompanyForeignToggle } from "./company-foreign-toggle";
 import { MoaStatusActions } from "./moa-status-actions";
 import { CompanyReplyForm } from "./company-reply-form";
+import { DayList } from "../../calendar/day-list";
+import { listCompanyDays } from "@/lib/services/calendar/companyDaysService";
 import {
   NoteRetractionButton,
   RetractionForm,
@@ -138,6 +140,10 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
   // The intern sees their own current supervisor (after a change), not just the company's.
   const mySupervisor = myPlacement?.supervisors.at(-1);
   const canReply = REPLY_EDITORS.includes(user.role);
+  const canAddDays = user.role === Role.DEPARTMENT_COORDINATOR || user.role === Role.SUPER_ADMIN;
+  const companyDays = canAddDays
+    ? (await listCompanyDays()).filter((d) => d.companyId === company.id)
+    : [];
 
   return (
     <div className="space-y-6">
@@ -312,6 +318,34 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
       )}
 
       <PlacementHistory placements={myPlacements} />
+
+      {canAddDays && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Company days off</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              An anniversary, a company holiday or a work suspension: a day off only for the interns
+              placed here. It shows on their calendar and weekly report.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <DayList
+              id="company-day"
+              endpoint="/api/company-days"
+              companyId={company.id}
+              days={companyDays.map((d) => ({
+                id: d.id,
+                date: d.date.toISOString(),
+                name: d.name,
+              }))}
+              nameLabel="Reason"
+              placeholder="e.g. Company anniversary"
+              addedMessage="Day off added for this company's interns"
+              removedMessage="Day off removed"
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {isStaff && (
         <Card>

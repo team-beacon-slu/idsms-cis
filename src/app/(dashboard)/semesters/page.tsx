@@ -20,6 +20,8 @@ import { WeekOneField } from "./week-one-field";
 import { toDateKey } from "@/lib/utils/reportDeadline";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
+import { DayList } from "../calendar/day-list";
+import { listDepartmentEvents } from "@/lib/services/calendar/departmentEventService";
 
 export const metadata: Metadata = { title: "Semesters" };
 
@@ -37,7 +39,10 @@ export default async function SemestersPage() {
   if (!STAFF_ROLES.includes(user.role)) redirect("/");
 
   const canManage = user.role === Role.SUPER_ADMIN;
-  const semesters = await listSemesters();
+  const [semesters, departmentEvents] = await Promise.all([
+    listSemesters(),
+    listDepartmentEvents(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -132,6 +137,30 @@ export default async function SemestersPage() {
           </Table>
         </div>
       )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Cluster events</CardTitle>
+          <CardDescription>
+            Orientations, seminars and other dates every intern and adviser should see. They show on
+            everyone&apos;s calendar in the active semester; they are not days off.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DayList
+            id="department-event"
+            endpoint="/api/department-events"
+            days={departmentEvents.map((d) => ({
+              id: d.id,
+              date: d.date.toISOString(),
+              name: d.title,
+            }))}
+            nameLabel="Event"
+            placeholder="e.g. Pre-deployment orientation"
+            addedMessage="Event added to everyone's calendar"
+            removedMessage="Event removed"
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }
