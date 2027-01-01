@@ -54,7 +54,8 @@ export default async function WorkPlanPage(props: {
   const rows = latest ? asWorkPlanRows(latest.plannedTasks) : [];
   const isOwner = user.role === Role.STUDENT_INTERN;
   const canReview = REVIEW_ROLES.includes(user.role);
-  const canSubmitNew = isOwner && (!latest || latest.status !== "SUBMITTED");
+  // Adviser note: locked once sent; only a plan returned by the reviewer can be sent again.
+  const canSubmitNew = isOwner && (!latest || latest.status === "RETURNED");
 
   const reviewComments =
     latest && latest.approvalMetadata && typeof latest.approvalMetadata === "object"
@@ -65,7 +66,7 @@ export default async function WorkPlanPage(props: {
     <div className="space-y-6">
       <PageHeader
         title="Work plan"
-        description="Planned tasks and the work schedule for the semester, reviewed by the coordinator. A returned plan can be revised and resubmitted."
+        description="Planned tasks and the work schedule for the semester. Once sent it is locked; only a plan returned by the reviewer can be revised."
       />
 
       {canSubmitNew && (
@@ -106,23 +107,19 @@ export default async function WorkPlanPage(props: {
                 aria-label="Planned tasks"
                 className="overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <table className="w-full min-w-[40rem] border-collapse text-sm">
+                <table className="w-full min-w-[32rem] border-collapse text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
-                      <th className="p-2 font-medium">Period</th>
                       <th className="p-2 font-medium">Area/Topic</th>
                       <th className="p-2 font-medium">Specific tasks</th>
-                      <th className="p-2 font-medium">Expected output</th>
                       <th className="p-2 text-right font-medium">Hours</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, index) => (
                       <tr key={index} className="border-b align-top last:border-0">
-                        <td className="p-2">{row.period ?? "—"}</td>
                         <td className="p-2">{row.area ?? "—"}</td>
                         <td className="p-2 whitespace-pre-line">{row.description}</td>
-                        <td className="p-2">{row.output ?? "—"}</td>
                         <td className="p-2 text-right tabular-nums">{row.hours ?? "—"}</td>
                       </tr>
                     ))}
@@ -146,14 +143,6 @@ export default async function WorkPlanPage(props: {
                 Uploaded work plan
               </a>
             )}
-            <a
-              href={`/api/students/${params.studentProfileId}/work-plans/pdf`}
-              download
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
-            >
-              <FileDown className="size-3.5" aria-hidden="true" />
-              Download work plan PDF
-            </a>
 
             {canReview && latest.status === "SUBMITTED" && (
               <>

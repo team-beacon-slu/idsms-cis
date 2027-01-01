@@ -31,6 +31,15 @@ describe("submitWorkPlan", () => {
     expect(prismaMock.workPlan.create).not.toHaveBeenCalled();
   });
 
+  it("blocks a new submission once the latest one is APPROVED (locked)", async () => {
+    prismaMock.workPlan.findFirst.mockResolvedValue({ status: WorkPlanStatus.APPROVED } as never);
+
+    await expect(submitWorkPlan("profile-1", { plannedTasks: [] }, adminUser)).rejects.toThrow(
+      /approved and locked/
+    );
+    expect(prismaMock.workPlan.create).not.toHaveBeenCalled();
+  });
+
   it("allows a new submission when the latest one was RETURNED", async () => {
     prismaMock.workPlan.findFirst.mockResolvedValue({ status: WorkPlanStatus.RETURNED } as never);
     prismaMock.workPlan.create.mockResolvedValue({ id: "wp-2" } as never);
@@ -67,7 +76,7 @@ describe("submitWorkPlan", () => {
       Promise.resolve(args.where.status === WorkPlanStatus.APPROVED ? approved : latest)) as never);
 
   it("does not copy the schedule at submission (a pending change may still be decided)", async () => {
-    latestIs(approved);
+    latestIs({ id: "wp-2", status: WorkPlanStatus.RETURNED }); // resubmitting needs a return
     prismaMock.workPlan.create.mockResolvedValue({ id: "wp-3" } as never);
 
     await submitWorkPlan("profile-1", { plannedTasks: ["new task"] }, adminUser);
@@ -109,7 +118,7 @@ describe("submitWorkPlan", () => {
   });
 
   it("lets an explicit schedule in the submission win", async () => {
-    latestIs(approved);
+    latestIs({ id: "wp-2", status: WorkPlanStatus.RETURNED }); // resubmitting needs a return
     prismaMock.workPlan.create.mockResolvedValue({ id: "wp-3" } as never);
     const scheduleConfig = { daysOfWeek: [1, 3, 5], hoursPerDay: 6 };
 
