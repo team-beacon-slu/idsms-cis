@@ -105,7 +105,7 @@ describe("updateCompany", () => {
 
     const result = await updateCompany(
       "company-1",
-      { name: "New name", address: "Baguio" },
+      { name: "New name", address: "Baguio", supervisorContact: "0917 000 0000" },
       "admin-1"
     );
 
@@ -115,7 +115,10 @@ describe("updateCompany", () => {
       expect.objectContaining({
         data: expect.objectContaining({
           action: "COMPANY_UPDATED",
-          detail: { name: { from: "Old name", to: "New name" } },
+          detail: {
+            name: { from: "Old name", to: "New name" },
+            supervisorContact: { changed: true },
+          },
         }),
       })
     );

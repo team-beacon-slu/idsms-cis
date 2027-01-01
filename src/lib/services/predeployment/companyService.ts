@@ -300,6 +300,8 @@ export interface UpdateCompanyInput {
   contactDetails?: string | null;
 }
 
+const TRACED_FIELDS = new Set(["name", "address", "workModality", "isForeign", "isVerified"]);
+
 // FR-MOA-06: edit/verify is staff-only — enforced by the route's requireRole,
 // this function trusts that gate the same way userService.setUserActive does.
 export async function updateCompany(
@@ -311,11 +313,19 @@ export async function updateCompany(
   return prisma.$transaction(async (tx) => {
     const before = await tx.company.findUnique({ where: { id: companyId } });
     const company = await tx.company.update({ where: { id: companyId }, data: input });
-    // Keep the old values: documents reprint from the live record, so a rename must be traceable.
+    // Documents reprint from the live record, so a rename must be traceable. Contact people's
+    // details are personal data: for those the log only says the field changed.
     const changes = Object.fromEntries(
       Object.entries(input)
-        .filter(([key, value]) => String(before?.[key as keyof Company] ?? "") !== String(value ?? ""))
-        .map(([key, value]) => [key, { from: before?.[key as keyof Company] ?? null, to: value ?? null }])
+        .filter(
+          ([key, value]) => String(before?.[key as keyof Company] ?? "") !== String(value ?? "")
+        )
+        .map(([key, value]) => [
+          key,
+          TRACED_FIELDS.has(key)
+            ? { from: before?.[key as keyof Company] ?? null, to: value ?? null }
+            : { changed: true },
+        ])
     );
     await logEvent(
       {
