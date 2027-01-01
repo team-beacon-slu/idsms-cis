@@ -2,7 +2,7 @@
 // resolves its recipients and builds the message in one place, so routes make
 // a single call after their own action succeeds. Like notify(), these never
 // throw — a notification problem must not fail the action that caused it.
-import { NotificationEmail } from "@/components/emails/notification-email";
+import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { notify } from "@/lib/services/notifications/notify";
 import {
@@ -57,31 +57,25 @@ function notifyAccountCreatedMany(userIds: string[]) {
   });
 }
 
-// 2 — email only (the user can't sign in), and the token lives only in the
-// per-recipient email body: notify() never persists emailOverrides.
-export async function notifyPasswordReset(userId: string, token: string) {
-  const title = "Reset your IDSMS password";
-  const link = `/auth/reset-password/${token}`;
-  const text = [
-    title,
-    "This link expires in 1 hour. If you didn't request it, ignore this email.",
-    `${process.env.NEXTAUTH_URL ?? ""}${link}`,
-  ].join("\n\n");
+// 2 — adviser note (Dec 2026): a forgotten password goes to the Super admins, who reset it
+// from Users and pass on a temporary password. In the app and by email, since the admin may
+// not be signed in.
+export async function notifyPasswordResetRequested(userId: string) {
+  const [who, admins] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, fullName: true } }),
+    prisma.user.findMany({
+      where: { role: Role.SUPER_ADMIN, isActive: true, deletedAt: null },
+      select: { id: true },
+    }),
+  ]);
+  if (!who || admins.length === 0) return;
   await notify({
-    userIds: [userId],
+    userIds: admins.map((a) => a.id),
     trigger: "PASSWORD_RESET",
-    title,
-    body: "This link expires in 1 hour.",
-    inApp: false,
+    title: "Password reset requested",
+    body: `${who.fullName ?? who.email} (${who.email}) can't sign in and asked for a new password. Open Users and choose Reset password.`,
+    link: "/users",
     email: true,
-    emailOverrides: {
-      [userId]: NotificationEmail({
-        title,
-        body: "This link expires in 1 hour. If you didn't request it, ignore this email.",
-        link,
-      }),
-    },
-    textOverrides: { [userId]: text },
   });
 }
 

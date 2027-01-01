@@ -94,7 +94,7 @@ export const ADMIN: Faq[] = [
   },
   {
     q: "Someone lost access to their account.",
-    a: "On Users, Unlock a locked account, or use Force sign-out if a device was lost. A forgotten password is reset by the user from the sign-in page.",
+    a: "On Users, Unlock a locked account, or use Force sign-out if a device was lost. A forgotten password comes to you as a notice: choose Reset password on that person's row and pass on the temporary password.",
   },
 ];
 
@@ -114,7 +114,8 @@ export const EVERYONE: Faq[] = [
         >
           Forgot your password?
         </Link>{" "}
-        on the sign-in page. The link in the email works once, for one hour.
+        on the sign-in page. The Super admin is told, resets it and gives you a temporary password;
+        you choose a new one when you sign in.
       </>
     ),
   },

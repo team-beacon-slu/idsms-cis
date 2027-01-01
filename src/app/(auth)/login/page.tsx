@@ -18,7 +18,7 @@ import Link from "next/link";
 const ERROR_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: "Incorrect email or password.",
   ACCOUNT_LOCKED:
-    "This account is locked due to too many failed attempts. Try again later or reset your password.",
+    "This account is locked due to too many failed attempts. Try again in 15 minutes, or ask the Super admin to unlock it.",
   ACCOUNT_INACTIVE: "This account has been deactivated. Contact the internship coordinator.",
   // next-auth's code when the beta Google sign-in refuses an account (authOptions signIn).
   AccessDenied:

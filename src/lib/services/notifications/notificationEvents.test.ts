@@ -17,7 +17,7 @@ import {
   notifyAccountsCreatedByEmail,
   notifyChecklistReviewed,
   notifyEndorsementReady,
-  notifyPasswordReset,
+  notifyPasswordResetRequested,
   notifyReportSubmitted,
   notifyScheduleChange,
   notifyTimeRequestReviewed,
@@ -116,22 +116,22 @@ it("bulk import notifies each created account, resolved by email, without passwo
   );
 });
 
-it("password reset is email-only and keeps the link out of the stored text", async () => {
-  await notifyPasswordReset("u-1", "tok-secret");
-  const call = lastCall();
-  expect(call).toEqual(
+it("a forgotten password goes to the active Super admins, in the app and by email", async () => {
+  prismaMock.user.findUnique.mockResolvedValue({
+    email: "juan@slu.edu.ph",
+    fullName: "Juan",
+  } as never);
+  prismaMock.user.findMany.mockResolvedValue([{ id: "admin-1" }] as never);
+  await notifyPasswordResetRequested("u-1");
+  expect(lastCall()).toEqual(
     expect.objectContaining({
-      userIds: ["u-1"],
+      userIds: ["admin-1"],
       trigger: "PASSWORD_RESET",
-      inApp: false,
+      link: "/users",
       email: true,
+      body: expect.stringContaining("juan@slu.edu.ph"),
     })
   );
-  // The token may only live in the per-recipient email body, never in title/body/link.
-  expect(`${call.title} ${call.body} ${call.link ?? ""}`).not.toContain("tok-secret");
-  expect(call.emailOverrides["u-1"]).toBeDefined();
-  // Plain-text twin for text-only clients carries the same link.
-  expect(call.textOverrides["u-1"]).toContain("/auth/reset-password/tok-secret");
 });
 
 it.each([

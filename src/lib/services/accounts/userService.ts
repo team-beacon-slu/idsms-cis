@@ -16,7 +16,6 @@ import type { BulkImportResult, BulkImportRowResult, SafeUser } from "@/types/us
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // FR-UM-10
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // FR-UM-10 — 1 hour
 
 export class ForbiddenError extends Error {
   constructor(message = "Forbidden") {
@@ -392,35 +391,28 @@ export async function unlockAccount(
   });
 }
 
-// FR-UM-10 password reset request. Always returns null for an unknown/inactive
-// email — the caller (API route) must respond identically either way so the
-// response itself never reveals whether an account exists.
+// FR-UM-10 password reset request. Adviser note (Dec 2026): it goes to the Super admin, who
+// resets the password (adminResetPassword); no reset link is emailed any more. Always null for
+// an unknown/inactive email, and the route answers the same either way (no enumeration).
 export async function requestPasswordReset(
   email: string,
   ipAddress?: string | null
-): Promise<{ token: string; userId: string } | null> {
+): Promise<{ userId: string } | null> {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.deletedAt || !user.isActive) {
     return null;
   }
-  // Caps reset emails per account; the route's reply is identical either way, so nothing leaks.
-  const recent = await prisma.passwordResetToken.count({
-    where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+  // At most 3 requests an hour per account, so nobody can flood the admins with them.
+  const recent = await prisma.auditLog.count({
+    where: {
+      action: "PASSWORD_RESET_REQUESTED",
+      entityId: user.id,
+      timestamp: { gt: new Date(Date.now() - 60 * 60 * 1000) },
+    },
   });
   if (recent >= 3) {
     return null;
   }
-
-  const rawToken = randomBytes(32).toString("hex");
-  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
-
-  await prisma.passwordResetToken.create({
-    data: {
-      userId: user.id,
-      tokenHash,
-      expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
-    },
-  });
 
   await logEvent({
     userId: user.id,
@@ -430,7 +422,37 @@ export async function requestPasswordReset(
     ipAddress,
   });
 
-  return { token: rawToken, userId: user.id };
+  return { userId: user.id };
+}
+
+// The Super admin answers a request: a temporary password to pass on, changed at the first
+// sign-in; every session on the old password ends. A lockout is not lifted (FR-UM-10):
+// that stays with Unlock.
+export async function adminResetPassword(
+  targetUserId: string,
+  actingUserId: string,
+  ipAddress?: string | null
+): Promise<{ temporaryPassword: string }> {
+  const temporaryPassword = randomBytes(12).toString("base64url");
+  const hashedPassword = await hashPassword(temporaryPassword);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: targetUserId },
+      data: { hashedPassword, mustResetPassword: true },
+    });
+    await revokeSessionsForUser(targetUserId, tx);
+    await logEvent(
+      {
+        userId: actingUserId,
+        action: "PASSWORD_RESET_BY_ADMIN",
+        entityType: "User",
+        entityId: targetUserId,
+        ipAddress,
+      },
+      tx
+    );
+  });
+  return { temporaryPassword };
 }
 
 export type CompletePasswordResetResult =
