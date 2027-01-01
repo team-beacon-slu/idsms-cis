@@ -140,11 +140,16 @@ export async function allJobStatuses(): Promise<JobStatus[]> {
 }
 
 // The one question every feature asks. Null = don't show the feature.
+// Interns get no AI at all (adviser note, 24 Dec): the clarity button, the work-plan reader,
+// the help answer and semantic search all ask here first. Staff AI on intern work still runs.
+const noAiFor = (user?: { aiAssist?: boolean; role?: Role }) =>
+  user?.role === Role.STUDENT_INTERN || user?.aiAssist === false;
+
 export async function connectionFor(
   job: JobId,
-  user?: { aiAssist?: boolean }
+  user?: { aiAssist?: boolean; role?: Role }
 ): Promise<AiConnection | null> {
-  if (user && user.aiAssist === false) return null; // the person's own switch
+  if (noAiFor(user)) return null; // interns, or the person's own switch
   const status = (await allJobStatuses()).find((s) => s.job === job)!;
   return status.on ? status.connection : null;
 }
@@ -342,9 +347,9 @@ export async function markEmbeddedWith(model: string) {
   });
 }
 
-// The jobs a person sees: none when they turned AI assist off for themselves.
-export async function jobsOnFor(user: { aiAssist?: boolean }): Promise<Set<JobId>> {
-  if (user.aiAssist === false) return new Set();
+// The jobs a person sees: none for interns, or when they turned AI assist off for themselves.
+export async function jobsOnFor(user: { aiAssist?: boolean; role?: Role }): Promise<Set<JobId>> {
+  if (noAiFor(user)) return new Set();
   return new Set((await allJobStatuses()).filter((s) => s.on).map((s) => s.job));
 }
 

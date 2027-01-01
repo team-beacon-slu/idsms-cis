@@ -14,7 +14,7 @@ export interface AccountIdentity {
   name: string;
   email: string;
   roleLabel: string;
-  aiAssist: boolean;
+  aiAssist: boolean | null; // null: no AI for this role (interns), so no switch
 }
 
 const itemClass =
@@ -107,7 +107,7 @@ export function AccountMenu({ identity, rail }: { identity: AccountIdentity; rai
             <p className="px-1.5 pb-1.5 text-xs text-muted-foreground">Theme</p>
             <ThemeChoice compact />
           </div>
-          <AiAssistSwitch initial={identity.aiAssist} compact />
+          {identity.aiAssist !== null && <AiAssistSwitch initial={identity.aiAssist} compact />}
           <div className="border-t border-border pt-1">
             <Link href="/privacy" className={itemClass}>
               <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />

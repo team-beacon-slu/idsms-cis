@@ -316,7 +316,12 @@ export function DashboardNav({
         <NavLinks id="sidebar-nav" groups={groups} pathname={pathname} rail={rail} />
         <div className="flex flex-col gap-1 border-t border-sidebar-border p-3">
           <AccountMenu
-            identity={{ name, email, roleLabel: ROLE_LABEL[role], aiAssist }}
+            identity={{
+              name,
+              email,
+              roleLabel: ROLE_LABEL[role],
+              aiAssist: role === "STUDENT_INTERN" ? null : aiAssist,
+            }}
             rail={rail}
           />
           <button
