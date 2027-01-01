@@ -52,7 +52,8 @@ const RAIL_CENTER =
   "group-data-[collapsed=true]/side:justify-center group-data-[collapsed=true]/side:px-0";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
-type NavGroup = { label?: string; items: NavItem[] };
+// tabs: false keeps a group out of the section tabs (Reference holds unrelated pages).
+type NavGroup = { label?: string; items: NavItem[]; tabs?: false };
 
 export const ROLE_LABEL: Record<Role, string> = {
   STUDENT_INTERN: "Student intern",
@@ -63,6 +64,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 const REFERENCE: NavGroup = {
   label: "Reference",
+  tabs: false,
   items: [
     { href: "/companies", label: "Companies", icon: Building2 },
     { href: "/calendar", label: "Calendar", icon: Calendar },
@@ -114,15 +116,23 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
       },
     ];
   }
+  // Jay: every role gets sub-categories; each page shows its group as tabs (SectionTabs).
   if (role === "FACULTY_ADVISER") {
     return [
+      home,
       {
+        label: "Students",
         items: [
-          ...home.items,
           { href: "/my-students", label: "My students", icon: Users },
+          { href: "/my-students/checklist", label: "Class checklist", icon: ClipboardCheck },
+          { href: "/search", label: "Search entries", icon: Search },
+        ],
+      },
+      {
+        label: "Reviews",
+        items: [
           { href: "/review-queue", label: "Review queue", icon: Inbox },
           { href: "/final-reports", label: "Final reports", icon: BookOpenCheck },
-          { href: "/search", label: "Search entries", icon: Search },
         ],
       },
       REFERENCE,
@@ -131,17 +141,25 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
   const groups: NavGroup[] = [
     home,
     {
-      label: "Manage",
+      label: "People",
       items: [
         { href: "/users", label: "Users", icon: Users },
         { href: "/class-groups", label: "Class groups", icon: UsersRound },
-        { href: "/semesters", label: "Semesters", icon: CalendarRange },
+      ],
+    },
+    {
+      label: "Reviews",
+      items: [
         { href: "/final-reports", label: "Final reports", icon: BookOpenCheck },
         { href: "/search", label: "Search entries", icon: Search },
+      ],
+    },
+    {
+      label: "Setup",
+      items: [
+        { href: "/semesters", label: "Semesters", icon: CalendarRange },
         // The coordinator's Settings holds the required hours only (Q5).
-        ...(role === "DEPARTMENT_COORDINATOR"
-          ? [{ href: "/settings", label: "Settings", icon: Settings }]
-          : []),
+        { href: "/settings", label: "Settings", icon: Settings },
       ],
     },
   ];
@@ -151,7 +169,6 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
       items: [
         { href: "/audit-log", label: "Audit log", icon: ScrollText },
         { href: "/admin/export-center", label: "Export center", icon: Download },
-        { href: "/settings", label: "Settings", icon: Settings },
       ],
     });
   }
@@ -161,6 +178,57 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+// Only the most specific match lights up: on the class checklist, not My students too.
+export function activeHref(groups: NavGroup[], pathname: string): string | undefined {
+  return groups
+    .flatMap((g) => g.items.map((i) => i.href))
+    .filter((href) => isActive(pathname, href))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+// The current page's sub-category as tabs, so its sibling pages are one tap away
+// (on a phone the sidebar is hidden behind the menu button).
+export function SectionTabs({ role, studentProfileId }: { role: Role; studentProfileId?: string }) {
+  const pathname = usePathname();
+  const groups = getNavGroups(role, studentProfileId);
+  const current = activeHref(groups, pathname);
+  const group = groups.find(
+    (g) =>
+      g.label && g.tabs !== false && g.items.length > 1 && g.items.some((i) => i.href === current)
+  );
+  if (!group) return null;
+  return (
+    <nav
+      aria-label={group.label}
+      className="-mx-1 mb-5 [scrollbar-width:none] overflow-x-auto print:hidden"
+    >
+      <ul className="flex w-max gap-1 px-1">
+        {group.items.map(({ href, label, icon: Icon }) => {
+          const active = href === current;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                prefetch={false}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-200",
+                  active
+                    ? "bg-brand-50 font-semibold text-brand-900"
+                    : "text-muted-foreground hover:bg-brand-50/60 hover:text-foreground"
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }
 
 const rowClass =
@@ -180,6 +248,7 @@ function NavLinks({
   rail?: boolean;
   id?: string;
 }) {
+  const current = activeHref(groups, pathname);
   return (
     <nav id={id} aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 pt-2">
       {groups.map((group, i) => (
@@ -190,7 +259,7 @@ function NavLinks({
             </p>
           )}
           {group.items.map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href);
+            const active = href === current;
             return (
               <Link
                 key={href}

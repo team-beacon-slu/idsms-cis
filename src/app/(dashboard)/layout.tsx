@@ -6,7 +6,7 @@ import { requireUserPage } from "@/lib/auth/session";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { displayName } from "@/lib/utils/displayName";
 import { SiteFooter } from "@/components/site-footer";
-import { DashboardNav } from "./_components/dashboard-nav";
+import { DashboardNav, SectionTabs } from "./_components/dashboard-nav";
 import { PrivacyConsentDialog } from "./_components/privacy-consent-dialog";
 import { OfflineBanner } from "./_components/offline-banner";
 import { MaintenanceBanner } from "./_components/maintenance-banner";
@@ -72,6 +72,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {notice && <MaintenanceBanner message={notice} />}
         {/* Fluid: the canvas follows the window, capped only on very wide screens. */}
         <div className="mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-6 md:px-8 md:py-8 xl:px-12 print:max-w-none print:p-0">
+          <SectionTabs role={user.role} studentProfileId={profile?.id} />
           {children}
         </div>
       </main>
