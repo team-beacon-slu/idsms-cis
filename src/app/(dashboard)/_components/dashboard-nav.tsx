@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { signOut } from "next-auth/react";
+import { FeedbackForm } from "./feedback-form";
 // Type-only: a value import would ship Prisma's browser bundle (~50 KB) with the sidebar.
 import type { Role } from "@prisma/client";
 import {
@@ -26,6 +27,7 @@ import {
   Download,
   Settings,
   LogOut,
+  MessageSquare,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -202,9 +204,10 @@ export function SectionTabs({ role, studentProfileId }: { role: Role; studentPro
   return (
     <nav
       aria-label={group.label}
-      className="-mx-1 mb-5 [scrollbar-width:none] overflow-x-auto print:hidden"
+      // Tabs wrap instead of scrolling, so none hides off the right edge of a phone.
+      className="-mx-1 mb-5 print:hidden"
     >
-      <ul className="flex w-max gap-1 px-1">
+      <ul className="flex flex-wrap gap-1 px-1">
         {group.items.map(({ href, label, icon: Icon }) => {
           const active = href === current;
           return (
@@ -214,7 +217,7 @@ export function SectionTabs({ role, studentProfileId }: { role: Role; studentPro
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-200",
+                  "inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-200",
                   active
                     ? "bg-brand-50 font-semibold text-brand-900"
                     : "text-muted-foreground hover:bg-brand-50/60 hover:text-foreground"
@@ -304,6 +307,7 @@ function DrawerAccount({
   onNavigate: () => void;
 }) {
   const profileActive = isActive(pathname, "/profile");
+  const [feedback, setFeedback] = useState(false);
   return (
     <div className="flex flex-col gap-0.5 border-t border-sidebar-border p-3">
       <Link
@@ -321,6 +325,18 @@ function DrawerAccount({
         </span>
       </Link>
       <ThemeToggle className={cn(rowClass, "cursor-pointer")} />
+      {feedback ? (
+        <FeedbackForm onDone={() => setFeedback(false)} />
+      ) : (
+        <button
+          type="button"
+          className={cn(rowClass, "cursor-pointer")}
+          onClick={() => setFeedback(true)}
+        >
+          <MessageSquare className="size-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+          Send feedback
+        </button>
+      )}
       <button
         type="button"
         className={cn(rowClass, "cursor-pointer")}

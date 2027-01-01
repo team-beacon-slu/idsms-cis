@@ -34,6 +34,9 @@ export interface CreateCompanyInput {
   workModality: Company["workModality"];
   supervisorName: string;
   supervisorContact: string;
+  contactName?: string | null;
+  contactPosition?: string | null;
+  contactDetails?: string | null;
   positionTitle?: string;
   linkToStudentProfileId?: string;
 }
@@ -65,6 +68,9 @@ export async function createCompany(
         workModality: input.workModality,
         supervisorName: input.supervisorName,
         supervisorContact: input.supervisorContact,
+        contactName: input.contactName,
+        contactPosition: input.contactPosition,
+        contactDetails: input.contactDetails,
       },
     });
 
@@ -135,7 +141,8 @@ const DUPLICATE_SIMILARITY = 0.6;
 // or one containing what was typed so far.
 export async function findSimilarCompanies(name: string) {
   const target = normalizeCompanyName(name);
-  if (target.length < 3) return [];
+  // A short key ("HP Inc" -> "hp") still finds its exact match; one or two typed letters don't search.
+  if (!target || name.trim().length < 3) return [];
   // target holds only [a-z0-9 ], so it is safe inside the LIKE patterns.
   return prisma.$queryRaw<Array<{ id: string; name: string; address: string | null }>>`
     select id, name, address
@@ -146,7 +153,7 @@ export async function findSimilarCompanies(name: string) {
     ) m
     where m.k <> ''
       and (extensions.similarity(m.k, ${target}) >= ${SUGGEST_SIMILARITY}
-        or (length(${target}) >= 4 and m.k like '%' || ${target} || '%')
+        or (length(${target}) >= 3 and m.k like '%' || ${target} || '%')
         or (length(m.k) >= 4 and ${target} like '%' || m.k || '%'))
     order by (m.k = ${target}) desc, extensions.similarity(m.k, ${target}) desc, m.name
     limit 5`;
@@ -299,6 +306,8 @@ export interface UpdateCompanyInput {
   contactDetails?: string | null;
 }
 
+const TRACED_FIELDS = new Set(["name", "address", "workModality", "isForeign", "isVerified"]);
+
 // FR-MOA-06: edit/verify is staff-only — enforced by the route's requireRole,
 // this function trusts that gate the same way userService.setUserActive does.
 export async function updateCompany(
@@ -308,7 +317,22 @@ export async function updateCompany(
   ipAddress?: string | null
 ): Promise<Company> {
   return prisma.$transaction(async (tx) => {
+    const before = await tx.company.findUnique({ where: { id: companyId } });
     const company = await tx.company.update({ where: { id: companyId }, data: input });
+    // Documents reprint from the live record, so a rename must be traceable. Contact people's
+    // details are personal data: for those the log only says the field changed.
+    const changes = Object.fromEntries(
+      Object.entries(input)
+        .filter(
+          ([key, value]) => String(before?.[key as keyof Company] ?? "") !== String(value ?? "")
+        )
+        .map(([key, value]) => [
+          key,
+          TRACED_FIELDS.has(key)
+            ? { from: before?.[key as keyof Company] ?? null, to: value ?? null }
+            : { changed: true },
+        ])
+    );
     await logEvent(
       {
         userId: actingUserId,
@@ -316,6 +340,7 @@ export async function updateCompany(
         entityType: "Company",
         entityId: companyId,
         ipAddress,
+        detail: JSON.parse(JSON.stringify(changes)),
       },
       tx
     );

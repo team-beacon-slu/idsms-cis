@@ -1,12 +1,35 @@
 import { z } from "zod";
 import { MoaStatus, Program, WorkModality } from "@prisma/client";
 
+// Adviser notes (035): the contact person is not the interns' supervisor; an empty field is null.
+const contactFields = {
+  contactName: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || null)
+    .optional(),
+  contactPosition: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || null)
+    .optional(),
+  contactDetails: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || null)
+    .optional(),
+};
+
 export const createCompanySchema = z.object({
   name: z.string().min(1, "Company name is required"),
   address: z.string().min(1, "Address is required"),
   workModality: z.enum(WorkModality),
   supervisorName: z.string().min(1, "Supervisor name is required"),
   supervisorContact: z.string().min(1, "Supervisor contact is required"),
+  ...contactFields,
   // Only meaningful when the caller is (or is acting on behalf of) a student —
   // see companyService.createCompany.
   positionTitle: z.string().min(1).optional(),
@@ -26,24 +49,7 @@ export const updateCompanySchema = z.object({
   isForeign: z.boolean().optional(),
   isVerified: z.boolean().optional(),
   // Adviser notes (035): the contact person, staff only; an empty field clears it.
-  contactName: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => v || null)
-    .optional(),
-  contactPosition: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => v || null)
-    .optional(),
-  contactDetails: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => v || null)
-    .optional(),
+  ...contactFields,
 });
 
 // Validated against the route's *assembled* object (after it resolves

@@ -189,6 +189,7 @@ export default async function UsersPage(props: {
                     <span className="block text-xs text-muted-foreground">
                       {user.name ? user.email : null}
                       {user.studentNumber ? `${user.name ? " · " : ""}${user.studentNumber}` : null}
+                      {user.className ? ` · ${user.className}` : null}
                     </span>
                   </TableCell>
                   <TableCell>

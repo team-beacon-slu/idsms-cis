@@ -937,7 +937,16 @@ export async function listUsers(filters: ListUsersFilters = {}) {
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { studentProfile: { select: { id: true, fullName: true, studentNumber: true } } },
+      include: {
+        studentProfile: {
+          select: {
+            id: true,
+            fullName: true,
+            studentNumber: true,
+            classGroup: { select: { name: true } },
+          },
+        },
+      },
     }),
     prisma.user.count({ where }),
   ]);
@@ -948,6 +957,7 @@ export async function listUsers(filters: ListUsersFilters = {}) {
       name: u.studentProfile?.fullName || u.fullName || null,
       studentNumber: u.studentProfile?.studentNumber ?? null,
       studentProfileId: u.studentProfile?.id ?? null,
+      className: u.studentProfile?.classGroup?.name ?? null,
     })),
     total,
     page,
@@ -958,7 +968,7 @@ export async function listUsers(filters: ListUsersFilters = {}) {
 export async function getUserProfile(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { studentProfile: true },
+    include: { studentProfile: { include: { classGroup: { select: { name: true } } } } },
   });
 
   if (!user || user.deletedAt) {

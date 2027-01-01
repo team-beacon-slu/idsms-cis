@@ -98,8 +98,8 @@ export default async function CompaniesPage(props: { searchParams: Promise<{ sea
           <CardHeader>
             <CardTitle>Possible duplicates</CardTitle>
             <CardDescription>
-              Interns registered these separately. Merging moves their interns and MOAs onto the one
-              you keep and hides the rest; nothing is deleted.
+              These look like the same company registered twice. Merging moves their interns and
+              MOAs onto the one you keep and hides the rest; nothing is deleted.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">

@@ -1,5 +1,5 @@
 // Seeds Philippine holidays (FR-AT-02) into `holiday_calendar` for the active
-// semester. Only dates inside that semester's [startDate, endDate] are added.
+// semester. Dates from its start to its end, or to its last class group's end if later.
 // Idempotent: a holiday already present for the same semester + date is skipped.
 //
 //   npx ts-node --compiler-options '{"module":"commonjs"}' prisma/seed-holidays.ts            # dry run
@@ -69,9 +69,18 @@ async function main() {
         `${semester.startDate.toISOString().slice(0, 10)} → ${semester.endDate.toISOString().slice(0, 10)}`
     );
 
+    // Class groups can run past the semester's end (1st sem ends 31 Dec, OJT into February):
+    // cover the latest class end too, or those weeks miss New Year's Day.
+    const lastClass = await prisma.classGroup.findFirst({
+      where: { deletedAt: null, students: { some: { semesterId: semester.id } } },
+      orderBy: { endDate: "desc" },
+      select: { endDate: true },
+    });
+    const end =
+      lastClass && lastClass.endDate > semester.endDate ? lastClass.endDate : semester.endDate;
     const inRange = HOLIDAYS.filter((h) => {
       const date = new Date(`${h.date}T00:00:00Z`);
-      return date >= semester.startDate && date <= semester.endDate;
+      return date >= semester.startDate && date <= end;
     });
 
     let created = 0;

@@ -21,6 +21,16 @@ const nextConfig = {
   // No page may be framed (clickjacking on one-click admin actions). Pages also get
   // the full nonce-based script CSP from src/proxy.ts; this header covers API
   // responses and static files too.
+  // Reset links emailed before v0.7.0 land on the "ask the Super admin" page, not a 404.
+  async redirects() {
+    return [
+      {
+        source: "/auth/reset-password/:token",
+        destination: "/auth/reset-password",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

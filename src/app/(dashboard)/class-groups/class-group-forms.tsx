@@ -131,8 +131,17 @@ export function NewClassGroupForm({
         </select>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="cg-type">Class type</Label>
-        <Input id="cg-type" required value={form.classType} onChange={set("classType")} />
+        {/* Adviser note: no free-text class type. Irregular adds the internship agreement. */}
+        <Label htmlFor="cg-type">Students</Label>
+        <select
+          id="cg-type"
+          value={form.classType}
+          onChange={set("classType")}
+          className={selectClass}
+        >
+          <option value="Regular">Regular</option>
+          <option value="Irregular">Irregular (needs an internship agreement)</option>
+        </select>
       </div>
       <div className="space-y-2">
         <Label htmlFor="cg-start">Starts</Label>
