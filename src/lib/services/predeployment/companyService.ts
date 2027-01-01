@@ -394,7 +394,8 @@ export async function createMoaRecord(
         entityType: "MoaRecord",
         entityId: moaRecord.id,
         ipAddress,
-        detail: { companyId: input.companyId },
+        // The starting stage is on record, since it need not be Drafting any more.
+        detail: { companyId: input.companyId, status: moaRecord.status },
       },
       tx
     );
