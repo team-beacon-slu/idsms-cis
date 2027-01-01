@@ -118,6 +118,17 @@ export default async function AccountSettingsPage() {
                 </div>
               </div>
             )}
+            {profile?.studentProfile?.classGroup && (
+              <div className="flex items-center gap-3 py-3">
+                <IdCard className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Class code</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {profile.studentProfile.classGroup.name}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

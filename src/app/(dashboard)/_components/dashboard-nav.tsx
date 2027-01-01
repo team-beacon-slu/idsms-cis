@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { signOut } from "next-auth/react";
+import { FeedbackForm } from "./feedback-form";
 // Type-only: a value import would ship Prisma's browser bundle (~50 KB) with the sidebar.
 import type { Role } from "@prisma/client";
 import {
@@ -26,6 +27,7 @@ import {
   Download,
   Settings,
   LogOut,
+  MessageSquare,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -305,6 +307,7 @@ function DrawerAccount({
   onNavigate: () => void;
 }) {
   const profileActive = isActive(pathname, "/profile");
+  const [feedback, setFeedback] = useState(false);
   return (
     <div className="flex flex-col gap-0.5 border-t border-sidebar-border p-3">
       <Link
@@ -322,6 +325,18 @@ function DrawerAccount({
         </span>
       </Link>
       <ThemeToggle className={cn(rowClass, "cursor-pointer")} />
+      {feedback ? (
+        <FeedbackForm onDone={() => setFeedback(false)} />
+      ) : (
+        <button
+          type="button"
+          className={cn(rowClass, "cursor-pointer")}
+          onClick={() => setFeedback(true)}
+        >
+          <MessageSquare className="size-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+          Send feedback
+        </button>
+      )}
       <button
         type="button"
         className={cn(rowClass, "cursor-pointer")}

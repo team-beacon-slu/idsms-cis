@@ -34,6 +34,9 @@ export interface CreateCompanyInput {
   workModality: Company["workModality"];
   supervisorName: string;
   supervisorContact: string;
+  contactName?: string | null;
+  contactPosition?: string | null;
+  contactDetails?: string | null;
   positionTitle?: string;
   linkToStudentProfileId?: string;
 }
@@ -65,6 +68,9 @@ export async function createCompany(
         workModality: input.workModality,
         supervisorName: input.supervisorName,
         supervisorContact: input.supervisorContact,
+        contactName: input.contactName,
+        contactPosition: input.contactPosition,
+        contactDetails: input.contactDetails,
       },
     });
 

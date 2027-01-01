@@ -1,6 +1,6 @@
 const REQUIREMENT_LABELS: Record<string, string> = {
   MEDICAL_CERTIFICATE: "Medical certificate",
-  PSYCHOLOGICAL_CLEARANCE: "Psychological clearance",
+  PSYCHOLOGICAL_CLEARANCE: "Accomplished psychological test",
   PARENT_CONSENT_UNDERTAKING: "Parent consent and undertaking",
   COMPANY_REPLY_FORM: "Company reply form",
   DATA_PRIVACY_ORIENTATION: "Data privacy orientation",

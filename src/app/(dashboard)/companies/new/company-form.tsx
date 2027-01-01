@@ -258,6 +258,27 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
                   />
                 </div>
               </div>
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-medium">Contact person (optional)</legend>
+                <p className="text-sm text-muted-foreground">
+                  Who SAMCIS talks to about partnership and MOA, not the interns&apos; supervisor.
+                  Only staff see this.
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="contactName">Contact name</Label>
+                    <Input id="contactName" {...register("contactName")} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="contactPosition">Position</Label>
+                    <Input id="contactPosition" {...register("contactPosition")} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="contactDetails">Email or phone</Label>
+                    <Input id="contactDetails" {...register("contactDetails")} />
+                  </div>
+                </div>
+              </fieldset>
               <Button type="submit" className="w-full cursor-pointer" disabled={isSubmitting}>
                 {isSubmitting ? "Registering..." : "Register company"}
               </Button>

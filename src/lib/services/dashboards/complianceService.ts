@@ -222,7 +222,7 @@ export async function getComplianceRows(
         select: { scheduleConfig: true },
       },
     },
-    orderBy: { studentNumber: "asc" },
+    orderBy: [{ classGroup: { name: "asc" } }, { studentNumber: "asc" }],
   });
 
   return students.map((s) => {
@@ -362,7 +362,7 @@ export async function getWeeklySummaryRows(
         },
       },
     },
-    orderBy: { studentNumber: "asc" },
+    orderBy: [{ classGroup: { name: "asc" } }, { studentNumber: "asc" }],
   });
 
   return students.map((s) => {

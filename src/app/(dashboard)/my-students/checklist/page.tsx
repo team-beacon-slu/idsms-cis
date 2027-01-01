@@ -47,7 +47,7 @@ export default async function ClassChecklistPage() {
             },
           },
         },
-        orderBy: { studentNumber: "asc" },
+        orderBy: [{ classGroup: { name: "asc" } }, { studentNumber: "asc" }],
       })
     : [];
 
