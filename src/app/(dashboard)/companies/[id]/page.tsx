@@ -399,7 +399,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
               )}
             </section>
             <section className="space-y-2">
-              <h2 className="text-sm font-semibold">Visits and supervisor check-ins</h2>
+              <h2 className="text-sm font-semibold">OJT Visitation</h2>
               {visits.length > 0 && (
                 <ul className="divide-y rounded-lg border text-sm">
                   {visits.map((v) => (

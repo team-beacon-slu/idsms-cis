@@ -4,12 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input, selectClassName } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendJson } from "@/lib/utils/sendJson";
-
-const SELECT = selectClassName;
 
 // The intern's notification of retraction (SLU guidelines IV.1.e): their last day and why.
 export function RetractionForm({ studentProfileId }: { studentProfileId: string }) {
@@ -95,8 +93,6 @@ export function NoteRetractionButton({ placementId }: { placementId: string }) {
 
 export function VisitForm({ companyId }: { companyId: string }) {
   const router = useRouter();
-  const [visitedOn, setVisitedOn] = useState("");
-  const [mode, setMode] = useState("ON_SITE");
   const [notes, setNotes] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -105,58 +101,32 @@ export function VisitForm({ companyId }: { companyId: string }) {
     setPending(true);
     const res = await sendJson(`/api/companies/${companyId}/visits`, {
       method: "POST",
-      body: { visitedOn, mode, notes },
+      body: { notes }, // a check-in: the server stores today, on site
     });
     setPending(false);
     if (!res.ok) {
       toast.error(res.error);
       return;
     }
-    toast.success("Visit or check-in recorded");
-    setVisitedOn("");
+    toast.success("OJT visitation saved for today");
     setNotes("");
     router.refresh();
   }
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-[12rem_10rem_1fr]">
-        <div className="space-y-1">
-          <Label htmlFor="visit-day">Date</Label>
-          <Input
-            id="visit-day"
-            type="date"
-            required
-            value={visitedOn}
-            onChange={(e) => setVisitedOn(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="visit-mode">How</Label>
-          <select
-            id="visit-mode"
-            className={SELECT}
-            value={mode}
-            onChange={(e) => setMode(e.target.value)}
-          >
-            <option value="ON_SITE">Visit on site</option>
-            <option value="ONLINE">Online meeting</option>
-            <option value="CALL">Phone call</option>
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="visit-notes">Notes (optional)</Label>
-          <Input
-            id="visit-notes"
-            maxLength={4000}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Who you met, what was discussed"
-          />
-        </div>
+      <div className="space-y-1">
+        <Label htmlFor="visit-notes">OJT Visitation Information (optional)</Label>
+        <Input
+          id="visit-notes"
+          maxLength={4000}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Who you met, what was discussed"
+        />
       </div>
       <Button type="submit" size="sm" disabled={pending} className="cursor-pointer">
-        {pending ? "Saving..." : "Record visit"}
+        {pending ? "Saving..." : "Save"}
       </Button>
     </form>
   );
