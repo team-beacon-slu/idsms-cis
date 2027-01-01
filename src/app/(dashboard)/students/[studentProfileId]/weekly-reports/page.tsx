@@ -148,6 +148,25 @@ export default async function WeeklyReportsPage(props: {
     computeProjectedCompletionDate(params.studentProfileId),
   ]);
   const schedule = parseScheduleConfig(workPlan?.scheduleConfig);
+  // Audit: a returned week names who returned it, so the intern knows whom to ask.
+  const reviewerIds = [
+    ...new Set(
+      reports.flatMap((r) =>
+        getWeeklyReportHistory(r.revisionHistory)
+          .map((h) => h.facultyId)
+          .filter((id): id is string => typeof id === "string")
+      )
+    ),
+  ];
+  const reviewers = new Map(
+    (reviewerIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: reviewerIds } },
+          select: { id: true, fullName: true, email: true },
+        })
+      : []
+    ).map((u) => [u.id, u])
+  );
   const notesFor = (from: Date, to: Date) =>
     Object.fromEntries(
       Object.entries(notesByDate).filter(([k]) => k >= toDateKey(from) && k <= toDateKey(to))
@@ -378,11 +397,22 @@ export default async function WeeklyReportsPage(props: {
               <MessageSquareWarning className="size-4" aria-hidden="true" />
               Faculty feedback
             </p>
-            {feedback.map((entry, i) => (
-              <p key={i} className="text-muted-foreground">
-                {String(entry.notes)}
-              </p>
-            ))}
+            {feedback.map((entry, i) => {
+              const by = reviewers.get(String(entry.facultyId));
+              return (
+                <p key={i} className="text-muted-foreground">
+                  {String(entry.notes)}
+                  {by && (
+                    <span className="block text-xs">
+                      — {by.fullName ?? "Your adviser"} ·{" "}
+                      <a href={`mailto:${by.email}`} className="underline">
+                        {by.email}
+                      </a>
+                    </span>
+                  )}
+                </p>
+              );
+            })}
             {feedback.length === 0 && report.facultyAction && (
               <p className="text-muted-foreground">{describeFacultyAction(report.facultyAction)}</p>
             )}

@@ -18,17 +18,32 @@ export const createCompanySchema = z.object({
 // than folded into a generic field update — but both arrive via the same
 // PATCH /api/companies/[id] body for a simpler client-side contract.
 export const updateCompanySchema = z.object({
-  name: z.string().min(1).optional(),
-  address: z.string().min(1).optional(),
+  name: z.string().trim().min(1, "Company name is required").max(200).optional(),
+  address: z.string().trim().min(1, "Address is required").max(500).optional(),
   workModality: z.enum(WorkModality).optional(),
   supervisorName: z.string().min(1).optional(),
   supervisorContact: z.string().min(1).optional(),
   isForeign: z.boolean().optional(),
   isVerified: z.boolean().optional(),
   // Adviser notes (035): the contact person, staff only; an empty field clears it.
-  contactName: z.string().trim().max(200).transform((v) => v || null).optional(),
-  contactPosition: z.string().trim().max(200).transform((v) => v || null).optional(),
-  contactDetails: z.string().trim().max(200).transform((v) => v || null).optional(),
+  contactName: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || null)
+    .optional(),
+  contactPosition: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || null)
+    .optional(),
+  contactDetails: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || null)
+    .optional(),
 });
 
 // Validated against the route's *assembled* object (after it resolves
