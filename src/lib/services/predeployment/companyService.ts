@@ -46,16 +46,15 @@ export async function createCompany(
   actingUser: { id: string; role: Role },
   ipAddress?: string | null
 ): Promise<Company> {
+  // Adviser note: interns pick a registered company (joinCompany); staff add new ones.
+  if (actingUser.role === Role.STUDENT_INTERN) {
+    throw new CompanyStateError(
+      "Pick your company from the list. Not listed? Ask your internship coordinator to add it."
+    );
+  }
   return prisma.$transaction(async (tx) => {
-    let targetStudentProfileId = input.linkToStudentProfileId;
-
-    if (actingUser.role === Role.STUDENT_INTERN) {
-      const ownProfile = await tx.studentProfile.findUnique({
-        where: { userId: actingUser.id },
-        select: { id: true },
-      });
-      targetStudentProfileId = ownProfile?.id;
-    } else if (targetStudentProfileId) {
+    const targetStudentProfileId = input.linkToStudentProfileId;
+    if (targetStudentProfileId) {
       await assertCanAccessStudent(actingUser, targetStudentProfileId);
     }
 

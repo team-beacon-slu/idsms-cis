@@ -30,43 +30,20 @@ beforeEach(() => {
 });
 
 describe("createCompany", () => {
-  it("links a student caller to their own profile without needing linkToStudentProfileId", async () => {
-    prismaMock.studentProfile.findUnique.mockResolvedValue({ id: "profile-1" } as never);
-    prismaMock.company.create.mockResolvedValue({ id: "company-1" } as never);
-
-    await createCompany(
-      {
-        name: "Acme",
-        address: "123 St",
-        workModality: "ON_SITE",
-        supervisorName: "Jane",
-        supervisorContact: "jane@acme.test",
-      },
-      { id: "student-1", role: Role.STUDENT_INTERN }
-    );
-
-    expect(prismaMock.studentProfile.update).toHaveBeenCalledWith({
-      where: { id: "profile-1" },
-      data: { companyId: "company-1", positionTitle: undefined },
-    });
-  });
-
-  it("does not link anything for a student with no existing profile", async () => {
-    prismaMock.studentProfile.findUnique.mockResolvedValue(null);
-    prismaMock.company.create.mockResolvedValue({ id: "company-1" } as never);
-
-    await createCompany(
-      {
-        name: "Acme",
-        address: "123 St",
-        workModality: "ON_SITE",
-        supervisorName: "Jane",
-        supervisorContact: "jane@acme.test",
-      },
-      { id: "student-1", role: Role.STUDENT_INTERN }
-    );
-
-    expect(prismaMock.studentProfile.update).not.toHaveBeenCalled();
+  it("refuses an intern: they pick a registered company (adviser note)", async () => {
+    await expect(
+      createCompany(
+        {
+          name: "Acme",
+          address: "123 St",
+          workModality: "ON_SITE",
+          supervisorName: "Jane",
+          supervisorContact: "jane@acme.test",
+        },
+        { id: "student-1", role: Role.STUDENT_INTERN }
+      )
+    ).rejects.toThrow(/Ask your internship coordinator/);
+    expect(prismaMock.company.create).not.toHaveBeenCalled();
   });
 
   it("links a staff-supplied studentProfileId after an ownership check", async () => {
