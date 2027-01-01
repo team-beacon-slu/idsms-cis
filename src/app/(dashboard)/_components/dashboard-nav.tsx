@@ -81,12 +81,20 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
     // costs a second render (and a full reload on a hard load).
     const own = (path: string) =>
       studentProfileId ? `/students/${studentProfileId}${path}` : path;
+    // Adviser note: sub-groups by task, with Attendance under Calendar.
     return [
-      home,
       {
-        label: "Every week",
+        label: "Reports",
         items: [
           { href: own("/weekly-reports"), label: "Weekly reports", icon: FileText },
+          { href: own("/monthly-reports"), label: "Monthly reports", icon: FileBarChart2 },
+          { href: own("/final-report"), label: "Final report", icon: BookOpenCheck },
+        ],
+      },
+      {
+        label: "Calendar & hours",
+        items: [
+          { href: "/calendar", label: "Calendar", icon: Calendar },
           { href: own("/attendance"), label: "Attendance", icon: Clock },
           { href: own("/leave-requests"), label: "Overtime & absences", icon: CalendarOff },
         ],
@@ -96,15 +104,13 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
         items: [
           { href: own("/checklist"), label: "Checklist", icon: ClipboardCheck },
           { href: own("/work-plan"), label: "Work plan", icon: NotebookText },
-          { href: own("/monthly-reports"), label: "Monthly reports", icon: FileBarChart2 },
-          { href: own("/final-report"), label: "Final report", icon: BookOpenCheck },
         ],
       },
       {
         ...REFERENCE,
-        items: REFERENCE.items.map((i) =>
-          i.href === "/companies" ? { ...i, label: "My company" } : i
-        ),
+        items: REFERENCE.items
+          .filter((i) => i.href !== "/calendar")
+          .map((i) => (i.href === "/companies" ? { ...i, label: "My company" } : i)),
       },
     ];
   }
