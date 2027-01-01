@@ -59,6 +59,12 @@ it.each(["APPROVE", "RETURN", "REGARD"] as const)(
   }
 );
 
+it("leaves out the adviser who made the decision, keeps co-advisers", async () => {
+  jest.mocked(getAssignedFacultyIds).mockResolvedValue(["fac-1", "fac-2"]);
+  await sendReportStatusEmail("report-1", "APPROVE", "fac-1");
+  expect(lastCall().userIds).toEqual(["stu-user", "fac-2"]);
+});
+
 it("skips a deleted disregard report without querying it", async () => {
   expect(await sendReportStatusEmail("report-1", "DISREGARD")).toEqual({ sent: false });
   expect(prismaMock.weeklyReport.findUnique).not.toHaveBeenCalled();

@@ -190,7 +190,7 @@ export function CompanyForm({ showPositionTitle }: { showPositionTitle: boolean 
                   </Button>
                 </div>
               </div>
-            ) : (
+            ) : searched && searched !== "failed" && similar.length === 0 ? null : (
               /* Adviser note: interns pick a registered company; staff add new ones. */
               <p className="text-sm text-muted-foreground">
                 Type at least 3 letters of your company&apos;s name and choose &quot;This is my

@@ -10,7 +10,8 @@ import { WeeklyReportStatusEmail } from "@/components/emails/weekly-report-statu
 // must not fail the review itself, so problems come back as `sent: false`.
 export async function sendReportStatusEmail(
   weeklyReportId: string,
-  action: "APPROVE" | "RETURN" | "REGARD" | "DISREGARD"
+  action: "APPROVE" | "RETURN" | "REGARD" | "DISREGARD",
+  reviewerId?: string
 ): Promise<{ sent: boolean }> {
   // Disregard deletes the report before this hook; its recipients no longer exist.
   // Submission email belongs to Module 11's separate submission trigger.
@@ -27,9 +28,10 @@ export async function sendReportStatusEmail(
       },
     });
     if (!report || report.studentProfile.deletedAt) return { sent: false };
+    // Co-advisers hear about it; the adviser who just decided doesn't need a copy.
     const userIds = [
       report.studentProfile.userId,
-      ...(await getAssignedFacultyIds(report.studentProfileId)),
+      ...(await getAssignedFacultyIds(report.studentProfileId)).filter((id) => id !== reviewerId),
     ];
     const status = { APPROVE: "approved", RETURN: "returned", REGARD: "regarded" }[action];
     const history = Array.isArray(report.revisionHistory) ? report.revisionHistory : [];

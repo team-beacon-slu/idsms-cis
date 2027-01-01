@@ -47,7 +47,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     }
 
     // FR-WR-07 / FR-NT-01 #4: in-app + email to the intern and their advisers.
-    waitUntil(sendReportStatusEmail(params.id, action));
+    waitUntil(sendReportStatusEmail(params.id, action, user.id));
     return NextResponse.json(result);
   } catch (error) {
     return handleApiError(error);

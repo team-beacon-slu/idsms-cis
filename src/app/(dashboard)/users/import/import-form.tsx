@@ -437,8 +437,8 @@ export function BulkImportForm({
           </CardHeader>
           {unsaved && (
             <p role="status" className="px-6 text-sm font-medium text-foreground">
-              The temporary passwords are shown only on this page. Download the CSV before you
-              leave.
+              The temporary passwords are only in the CSV, and only until you leave this page.
+              Download it now.
             </p>
           )}
           <CardContent>

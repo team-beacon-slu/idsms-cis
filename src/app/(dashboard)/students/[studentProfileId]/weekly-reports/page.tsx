@@ -110,6 +110,7 @@ export default async function WeeklyReportsPage(props: {
     notesByDate,
     hours,
     finish,
+    plansWaiting,
   ] = await Promise.all([
     prisma.weeklyReport.findMany({
       where: { studentProfileId: params.studentProfileId },
@@ -132,6 +133,7 @@ export default async function WeeklyReportsPage(props: {
       where: { id: params.studentProfileId },
       select: {
         internshipStartDate: true,
+        companyId: true,
         fullName: true,
         user: { select: { email: true } },
         renderedHours: true,
@@ -146,6 +148,9 @@ export default async function WeeklyReportsPage(props: {
     // The hours line that replaced the intern's homepage (adviser note).
     getHoursSummary(params.studentProfileId),
     computeProjectedCompletionDate(params.studentProfileId),
+    prisma.workPlan.count({
+      where: { studentProfileId: params.studentProfileId, status: "SUBMITTED" },
+    }),
   ]);
   const schedule = parseScheduleConfig(workPlan?.scheduleConfig);
   // Audit: a returned week names who returned it, so the intern knows whom to ask.
@@ -550,7 +555,75 @@ export default async function WeeklyReportsPage(props: {
         </Card>
       )}
 
-      {isOwner && reports.length === 0 && (
+      {isOwner && reports.length === 0 && !(profile?.companyId && workPlan && schedule) && (
+        // Audit: the first report needs these three, in order; say so before "Start" fails.
+        <Card>
+          <CardHeader>
+            <CardTitle>Before your first weekly report</CardTitle>
+            <CardDescription>
+              Three steps, in this order. Each one unlocks the next.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="space-y-3">
+              {[
+                {
+                  done: Boolean(profile?.companyId),
+                  label: "Pick your host company",
+                  hint: "Choose it from the registered list.",
+                  href: "/companies/new",
+                },
+                {
+                  done: Boolean(workPlan),
+                  label: "Get your work plan approved",
+                  hint:
+                    plansWaiting > 0
+                      ? "Submitted. Waiting for the coordinator to approve it."
+                      : "Upload it with its rows; the coordinator approves it.",
+                  href: `/students/${params.studentProfileId}/work-plan`,
+                },
+                {
+                  done: Boolean(schedule),
+                  label: "Set your work schedule",
+                  hint: "Your days and hours, on the Attendance page.",
+                  href: `/students/${params.studentProfileId}/attendance`,
+                },
+              ].map((step, i, steps) => {
+                const next = !step.done && steps.slice(0, i).every((s) => s.done);
+                return (
+                  <li key={step.label} className="flex items-start gap-3">
+                    <span
+                      className={cn(
+                        "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                        step.done ? "bg-brand-50 text-brand-900" : "bg-muted text-foreground"
+                      )}
+                      aria-hidden="true"
+                    >
+                      {step.done ? "✓" : i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cn("text-sm font-medium", step.done && "text-muted-foreground")}
+                      >
+                        {step.label}
+                        {step.done && <span className="sr-only"> (done)</span>}
+                      </p>
+                      {!step.done && <p className="text-sm text-muted-foreground">{step.hint}</p>}
+                    </div>
+                    {next && !(i === 1 && plansWaiting > 0) && (
+                      <Link href={step.href} className={buttonVariants({ size: "sm" })}>
+                        Go
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
+
+      {isOwner && reports.length === 0 && profile?.companyId && workPlan && schedule && (
         <Card>
           <CardHeader>
             <CardTitle>Start your first weekly report</CardTitle>
