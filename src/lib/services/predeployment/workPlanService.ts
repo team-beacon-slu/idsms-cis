@@ -53,6 +53,12 @@ export async function submitWorkPlan(
     if (latest?.status === WorkPlanStatus.SUBMITTED) {
       throw new WorkPlanPendingError();
     }
+    // Adviser note: locked once approved; only a returned plan can be sent again.
+    if (latest?.status === WorkPlanStatus.APPROVED) {
+      throw new WorkPlanPendingError(
+        "Your work plan is approved and locked. Ask your adviser if it has to change."
+      );
+    }
 
     // A resubmission without its own schedule takes the current one when it is
     // approved (reviewWorkPlan), not now: a schedule change decided in between would
@@ -91,7 +97,7 @@ export async function reviewWorkPlan(
   ipAddress?: string | null
 ): Promise<WorkPlan> {
   if (actingUser.role !== Role.DEPARTMENT_COORDINATOR && actingUser.role !== Role.SUPER_ADMIN) {
-    throw new ForbiddenError("Only a Department Coordinator can review work plans");
+    throw new ForbiddenError("Only the internship coordinator can review work plans");
   }
 
   const workPlan = await prisma.workPlan.findUniqueOrThrow({ where: { id: workPlanId } });

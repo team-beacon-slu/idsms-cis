@@ -168,3 +168,13 @@ describe("queueReasons (job 7)", () => {
     ).toEqual([]);
   });
 });
+
+describe("no AI for interns (adviser note, 24 Dec)", () => {
+  it("gives interns no connection and no jobs, whatever their switch says", async () => {
+    const { connectionFor, jobsOnFor } = await import("@/lib/ai/jobs");
+    const intern = { role: "STUDENT_INTERN" as never, aiAssist: true };
+    await expect(connectionFor("clarity", intern)).resolves.toBeNull();
+    await expect(connectionFor("workplan", intern)).resolves.toBeNull();
+    await expect(jobsOnFor(intern)).resolves.toEqual(new Set());
+  });
+});

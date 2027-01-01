@@ -35,6 +35,8 @@ import { DataRequestActions } from "./data-request-actions";
 import { ExportCard } from "./export-card";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
+import { selectClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Export center" };
 
@@ -60,7 +62,7 @@ function dueStatus(dueAt: Date, now: Date): { label: string; className: string }
   };
 }
 
-const SEMESTER_AWARE = new Set(["students", "attendance", "reports", "checklist"]);
+const SEMESTER_AWARE = new Set(["students", "attendance", "reports", "checklist", "transactions"]);
 
 const stampFmt = new Intl.DateTimeFormat("en-PH", {
   dateStyle: "medium",
@@ -126,7 +128,7 @@ export default async function ExportCenterPage(props: {
             id="export-semester"
             name="semesterId"
             defaultValue={chosen}
-            className="flex h-9 cursor-pointer rounded-md border border-input bg-background px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            className={cn(selectClassName, "w-auto")}
           >
             <option value="all">All semesters</option>
             {semesterOptions.map((s) => (
@@ -137,7 +139,7 @@ export default async function ExportCenterPage(props: {
           </select>
         </div>
         <Button type="submit" variant="outline" className="cursor-pointer">
-          Apply
+          Apply filters
         </Button>
       </form>
 
@@ -171,7 +173,7 @@ export default async function ExportCenterPage(props: {
                   <TableHead>Requested</TableHead>
                   <TableHead>Due</TableHead>
                   <TableHead>Days left</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -191,7 +193,7 @@ export default async function ExportCenterPage(props: {
                           {status.label}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-right">
                         <DataRequestActions id={r.id} email={r.email} />
                       </TableCell>
                     </TableRow>
@@ -238,7 +240,7 @@ export default async function ExportCenterPage(props: {
                   <TableHead>File type</TableHead>
                   <TableHead>Semester ended</TableHead>
                   <TableHead>Flagged</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -256,7 +258,7 @@ export default async function ExportCenterPage(props: {
                       <TableCell className="whitespace-nowrap">
                         {formatManilaDate(f.flaggedAt)}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-right">
                         <RetentionActions id={f.id} label={`${type} for ${f.studentNumber}`} />
                       </TableCell>
                     </TableRow>

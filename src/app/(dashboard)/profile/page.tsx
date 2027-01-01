@@ -133,7 +133,7 @@ export default async function AccountSettingsPage() {
         <CardContent className="space-y-4">
           <ThemeChoice />
           {/* Saved on your account, on every device. */}
-          <AiAssistSwitch initial={user.aiAssist} />
+          {!isStudent && <AiAssistSwitch initial={user.aiAssist} />}
           <EmailNotificationsSwitch initial={consent?.emailNotifications !== false} />
         </CardContent>
       </Card>

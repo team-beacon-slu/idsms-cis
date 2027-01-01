@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { MOA_STATUS_LABEL } from "@/lib/utils/labels";
 
 type StatusTone = "green" | "amber" | "red" | "blue" | "slate";
 
@@ -72,7 +73,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
       )}
     >
       <span className={cn("size-1.5 rounded-full", DOT_CLASSES[tone])} aria-hidden="true" />
-      {humanize(status)}
+      {(MOA_STATUS_LABEL as Record<string, string>)[status] ?? humanize(status)}
     </span>
   );
 }

@@ -18,8 +18,8 @@ import Link from "next/link";
 const ERROR_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: "Incorrect email or password.",
   ACCOUNT_LOCKED:
-    "This account is locked due to too many failed attempts. Try again later or reset your password.",
-  ACCOUNT_INACTIVE: "This account has been deactivated. Contact a Department Coordinator.",
+    "This account is locked due to too many failed attempts. Try again in 15 minutes, or ask the Super admin to unlock it.",
+  ACCOUNT_INACTIVE: "This account has been deactivated. Contact the internship coordinator.",
   // next-auth's code when the beta Google sign-in refuses an account (authOptions signIn).
   AccessDenied:
     "Use your SLU Google account (@slu.edu.ph). If it is yours and still refused, it may be deactivated or locked.",
@@ -93,7 +93,7 @@ function LoginForm() {
     <AuthShell>
       <Card>
         <CardHeader>
-          <CardTitle>
+          <CardTitle as="div">
             <h1 className="text-xl font-bold tracking-tight text-brand-900">Sign in</h1>
           </CardTitle>
           <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
@@ -139,7 +139,10 @@ function LoginForm() {
               <FieldError id="password-error" message={errors.password?.message} />
             </div>
             {error && (
-              <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+              >
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </div>

@@ -62,6 +62,28 @@ ${body}
 </html>`;
 }
 
+// Batch print: several documents from samcisDocument (same CSS) as one, each starting on a
+// new page. The first document's head is kept; only the bodies are joined.
+export function combineDocuments(title: string, documents: string[]): string {
+  if (documents.length === 0) throw new Error("Nothing to combine");
+  const body = (html: string) => {
+    const match = /<body>([\s\S]*)<\/body>/.exec(html);
+    if (!match) throw new Error("Not a full HTML document");
+    return match[1];
+  };
+  const head = /<head>[\s\S]*<\/head>/.exec(documents[0])?.[0] ?? "";
+  const sections = documents
+    .map((d, i) => `<section class="batch-doc${i > 0 ? " page" : ""}">${body(d)}</section>`)
+    .join("\n");
+  return `<!doctype html>
+<html lang="en">
+${head.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)}
+<body>
+${sections}
+</body>
+</html>`;
+}
+
 // --- File names (OJT Documentation Guidelines, "Submission (electronic)") ---
 
 const lettersOnly = (s: string) => s.normalize("NFD").replace(/[^A-Za-z]/g, "");
@@ -72,16 +94,27 @@ const firstNames = (s: string) =>
     .filter((w) => !/^[A-Za-z]\.?$/.test(w))
     .join(" ");
 
-// "Dela Cruz, Juan Miguel P." -> { last: "DelaCruz", first: "JuanMiguel" }. Without a
-// comma the last word is the surname ("Juan Dela Cruz" can't be split reliably, so the
-// Profile page asks for "Last, First M.").
+// Words that start a compound surname: "Juan Dela Cruz", "Ana de la Paz", "Jo San Juan".
+const SURNAME_PARTICLES = new Set(
+  "de del dela la las los delos san santa sta sto santo van von der da di du le".split(" ")
+);
+
+// "Dela Cruz, Juan Miguel P." -> { last: "DelaCruz", first: "JuanMiguel" }. Without a comma
+// (names from Google Classroom lists are "First Last") the surname is the last word plus any
+// particles before it, keeping at least one first name: "Juan Dela Cruz" -> "DelaCruz".
 export function nameParts(fullName: string): { last: string; first: string } {
-  const [lastPart, rest] = fullName.includes(",")
-    ? [fullName.slice(0, fullName.indexOf(",")), fullName.slice(fullName.indexOf(",") + 1)]
-    : [
-        fullName.trim().split(/\s+/).at(-1) ?? "",
-        fullName.trim().split(/\s+/).slice(0, -1).join(" "),
-      ];
+  let lastPart: string;
+  let rest: string;
+  if (fullName.includes(",")) {
+    lastPart = fullName.slice(0, fullName.indexOf(","));
+    rest = fullName.slice(fullName.indexOf(",") + 1);
+  } else {
+    const words = fullName.trim().split(/\s+/);
+    let start = words.length - 1;
+    while (start > 1 && SURNAME_PARTICLES.has(words[start - 1].toLowerCase())) start--;
+    lastPart = words.slice(start).join(" ");
+    rest = words.slice(0, start).join(" ");
+  }
   return { last: lettersOnly(lastPart), first: lettersOnly(firstNames(rest.trim())) };
 }
 

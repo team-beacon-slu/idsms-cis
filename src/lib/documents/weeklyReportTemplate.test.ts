@@ -290,3 +290,8 @@ describe("renderWeeklyReportHtml (SLU Weekly Work Report)", () => {
     expect(html).toContain("PREVIEW");
   });
 });
+
+it("prints a day with no accomplishments as a dash, as before the Word file shared the rows", () => {
+  const html = renderWeeklyReportHtml(sample({ entries: [entry({ accomplishments: null })] }));
+  expect(html).toMatch(/<td class="text">—<\/td>/);
+});

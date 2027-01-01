@@ -244,7 +244,8 @@
     --accent-foreground: 211 64% 20%;
     --destructive: 358 69% 46%;
     --border: 215 28% 90%;
-    --input: 215 20% 82%;
+    /* Field outlines reach 3:1 on white (WCAG 1.4.11): the border is how a box is seen. */
+    --input: 215 16% 58%;
     --ring: 209 59% 30%;
     --chart-1: 209 59% 30%;
     --chart-2: 214 42% 69%;
@@ -291,7 +292,7 @@
     /* Mid-tone, not light: these two carry white text (delete buttons, the calendar's today). */
     --destructive: 0 70% 50%;
     --border: 214 32% 21%;
-    --input: 214 28% 27%;
+    --input: 214 18% 46%;
     --ring: 210 58% 64%;
     --chart-1: 210 52% 45%;
     --chart-2: 151 42% 56%;
@@ -405,4 +406,20 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* One rule for every "text … actions" row (Ma'am Ria, 24 Dec): when a wrapping row runs
+   out of room, its last child (the actions) keeps to the right edge instead of dropping
+   under the text at the left. On one line justify-between already does this. An explicit
+   margin utility on the child still wins (utilities layer). */
+@layer components {
+  .flex-wrap.justify-between:not(.flex-col) > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+}
+
+/* Dark mode: red text on dark cards reaches 4.5:1; buttons keep the deeper red behind
+   white text. Unlayered so it beats the text-destructive utility. */
+.dark .text-destructive {
+  color: hsl(0 85% 72%);
 }

@@ -31,39 +31,6 @@ const toRow = (r: {
   hours: r.hours == null ? "" : String(r.hours),
 });
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const PERIOD = /^([A-Za-z]+) (\d{1,2})\s*[–-]\s*(?:([A-Za-z]+) )?(\d{1,2}), (\d{4})$/;
-
-// Efficiency item 23: a new row's period starts a week after the last one ("June 10 – June 14,
-// 2026" -> "June 17 – June 21, 2026"). Free text: anything else leaves the new period blank.
-export function nextPeriod(last: string): string {
-  const m = last.trim().match(PERIOD);
-  if (!m) return "";
-  const month = (name: string) =>
-    MONTHS.findIndex((x) => x.toLowerCase().startsWith(name.toLowerCase().slice(0, 3)));
-  const [from, to] = [month(m[1]), month(m[3] ?? m[1])];
-  if (from < 0 || to < 0) return "";
-  const year = Number(m[5]);
-  const end = new Date(Date.UTC(year, to, Number(m[4]) + 7));
-  // A period ending in January that starts in December began the year before.
-  const start = new Date(Date.UTC(from > to ? year - 1 : year, from, Number(m[2]) + 7));
-  const fmt = (x: Date) => `${MONTHS[x.getUTCMonth()]} ${x.getUTCDate()}`;
-  return `${fmt(start)} – ${fmt(end)}, ${end.getUTCFullYear()}`;
-}
-
 // The work plan in the company's own template (the adviser: every company has one), as an
 // uploaded PDF, with its rows typed in or read from it by AI assist. The rows feed plan
 // coverage; days off the plan marks can go straight onto the intern's calendar.
@@ -269,27 +236,16 @@ export function WorkPlanSubmitForm({
                   </Button>
                 )}
               </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-period-${i}`}>Period</Label>
-                  <Input
-                    id={`wp-period-${i}`}
-                    value={r.period}
-                    maxLength={100}
-                    placeholder="June 10 – June 14, 2026"
-                    onChange={(e) => set(i, "period", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-area-${i}`}>Area/Topic</Label>
-                  <Input
-                    id={`wp-area-${i}`}
-                    value={r.area}
-                    maxLength={150}
-                    placeholder="Planning phase"
-                    onChange={(e) => set(i, "area", e.target.value)}
-                  />
-                </div>
+              {/* Adviser note: no Period or Expected output; values from an import stay in the row. */}
+              <div className="space-y-1">
+                <Label htmlFor={`wp-area-${i}`}>Area/Topic</Label>
+                <Input
+                  id={`wp-area-${i}`}
+                  value={r.area}
+                  maxLength={150}
+                  placeholder="Planning phase"
+                  onChange={(e) => set(i, "area", e.target.value)}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`wp-tasks-${i}`}>Specific tasks (one per line)</Label>
@@ -302,29 +258,17 @@ export function WorkPlanSubmitForm({
                   onChange={(e) => set(i, "description", e.target.value)}
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-output-${i}`}>Expected output</Label>
-                  <Input
-                    id={`wp-output-${i}`}
-                    value={r.output}
-                    maxLength={500}
-                    placeholder="Project plan of the web-based system"
-                    onChange={(e) => set(i, "output", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-hours-${i}`}>No. of hours</Label>
-                  <Input
-                    id={`wp-hours-${i}`}
-                    type="number"
-                    min={0}
-                    max={1000}
-                    step={0.5}
-                    value={r.hours}
-                    onChange={(e) => set(i, "hours", e.target.value)}
-                  />
-                </div>
+              <div className="space-y-1 sm:w-36">
+                <Label htmlFor={`wp-hours-${i}`}>No. of hours</Label>
+                <Input
+                  id={`wp-hours-${i}`}
+                  type="number"
+                  min={0}
+                  max={1000}
+                  step={0.5}
+                  value={r.hours}
+                  onChange={(e) => set(i, "hours", e.target.value)}
+                />
               </div>
             </fieldset>
           ))}
@@ -333,12 +277,7 @@ export function WorkPlanSubmitForm({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() =>
-                setRows((rs) => [
-                  ...rs,
-                  { ...blank(), period: nextPeriod(rs.at(-1)?.period ?? "") },
-                ])
-              }
+              onClick={() => setRows((rs) => [...rs, blank()])}
               className="cursor-pointer gap-1.5"
             >
               <Plus className="size-3.5" aria-hidden="true" />

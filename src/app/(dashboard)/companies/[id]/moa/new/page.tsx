@@ -1,15 +1,17 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
-import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { requireUserPage } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { MoaForm } from "./moa-form";
+import type { Metadata } from "next";
+import { BackLink } from "@/components/page-header";
 
 const STAFF_ROLES: Role[] = [Role.FACULTY_ADVISER, Role.DEPARTMENT_COORDINATOR, Role.SUPER_ADMIN];
 
 // FR-MOA-07: MOA records are staff-only — students never reach this page.
+export const metadata: Metadata = { title: "Add MOA" };
+
 export default async function NewMoaPage(props: {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -35,15 +37,7 @@ export default async function NewMoaPage(props: {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href={`/companies/${params.id}`}
-          className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to company
-        </Link>
-      </div>
+      <BackLink href={`/companies/${params.id}`} label="Back to company" />
       <MoaForm companyId={params.id} renewal={renewal ?? undefined} />
     </div>
   );

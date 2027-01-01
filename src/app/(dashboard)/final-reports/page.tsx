@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { displayName } from "@/lib/utils/displayName";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Final reports" };
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Final reports" };
 export default async function FinalReportsQueuePage() {
   const user = await requireUserPage();
   if (!FINAL_REPORT_REVIEWERS.includes(user.role)) redirect("/");
-  const reports = await listFinalReportsAwaitingReview();
+  const reports = await listFinalReportsAwaitingReview(user);
 
   return (
     <div className="space-y-6">
@@ -46,7 +47,7 @@ export default async function FinalReportsQueuePage() {
                   </div>
                   <Link
                     href={`/students/${r.studentProfileId}/final-report`}
-                    className="text-sm text-primary underline"
+                    className={buttonVariants({ size: "sm" })}
                   >
                     Review
                   </Link>

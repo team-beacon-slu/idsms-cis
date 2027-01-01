@@ -18,6 +18,7 @@ import { StatCard, StatStrip } from "@/components/stat-card";
 import { requirementLabel } from "@/lib/utils/requirementLabel";
 import { StatusBadge } from "@/components/status-badge";
 import { getEndorsementLetterDocument } from "@/lib/services/reports/documentService";
+import { ApproveAllButton } from "./approve-all-button";
 import { ChecklistItemRow } from "./checklist-item-row";
 import { EndorsementLetterActions } from "./endorsement-letter-actions";
 import { StartBeforeMoa } from "./start-before-moa";
@@ -80,7 +81,7 @@ export default async function ChecklistPage(props: {
               <CardTitle>Endorsement letter</CardTitle>
               <CardDescription>
                 {progress.gateSatisfied
-                  ? "Issued by the department once all requirements are approved."
+                  ? "Issued by the cluster once all requirements are approved."
                   : `Available once all ${progress.total} required items are approved.`}
               </CardDescription>
             </div>
@@ -111,6 +112,11 @@ export default async function ChecklistPage(props: {
                   : `${progress.approvedCount} of ${progress.total} approved.`}
               </CardDescription>
             </div>
+            {canReview && (
+              <ApproveAllButton
+                itemIds={progress.items.filter((i) => i.status === "PENDING").map((i) => i.id)}
+              />
+            )}
           </div>
           <div
             className="h-2 w-full overflow-hidden rounded-full bg-muted"
@@ -142,7 +148,12 @@ export default async function ChecklistPage(props: {
                 {progress.items.map((item) => (
                   <TableRow key={item.id} className="transition-colors">
                     <TableCell className="font-medium text-foreground">
-                      {requirementLabel(item.requirementType)}
+                      {requirementLabel(item.requirementType, item.customRequirement?.name)}
+                      {item.customRequirement?.description && (
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          {item.customRequirement.description}
+                        </span>
+                      )}
                       {item.requirementType === "PARENT_CONSENT_UNDERTAKING" && (
                         <a
                           href={`/api/students/${params.studentProfileId}/waiver`}
@@ -154,7 +165,9 @@ export default async function ChecklistPage(props: {
                       )}
                       {!item.required && (
                         <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                          optional
+                          {item.customRequirement && !item.customRequirement.active
+                            ? "retired"
+                            : "optional"}
                         </span>
                       )}
                     </TableCell>

@@ -4,7 +4,7 @@ import { Role } from "@prisma/client";
 import { prismaMock, resetPrismaMock } from "@/testUtils/prismaMock";
 import { logEvent } from "@/lib/services/accounts/auditService";
 import { ForbiddenError } from "@/lib/services/accounts/userService";
-import { recordVisit } from "@/lib/services/predeployment/visitService";
+import { recordVisit, visitSchema } from "@/lib/services/predeployment/visitService";
 
 beforeEach(() => {
   resetPrismaMock();
@@ -63,4 +63,11 @@ it("rejects an unknown mode", async () => {
     recordVisit("co-1", { visitedOn: "2026-11-05", mode: "EMAIL" }, adviser)
   ).rejects.toThrow();
   expect(prismaMock.companyVisit.create).not.toHaveBeenCalled();
+});
+
+test("an OJT visitation without a date is a check-in for today (Manila)", () => {
+  jest.useFakeTimers().setSystemTime(new Date("2027-01-01T17:30:00.000Z")); // 1:30 am, 2 Jan in Manila
+  expect(visitSchema.parse({}).visitedOn.toISOString()).toBe("2027-01-02T00:00:00.000Z");
+  expect(visitSchema.parse({}).mode).toBe("ON_SITE");
+  jest.useRealTimers();
 });

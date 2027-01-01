@@ -30,6 +30,7 @@ function baseItem(overrides: Partial<Record<string, unknown>> = {}) {
     id: "item-1",
     studentProfileId: "profile-1",
     requirementType: ChecklistRequirementType.MEDICAL_CERTIFICATE,
+    customRequirementId: null,
     status: ChecklistStatus.PENDING,
     filePath: null,
     reviewerId: null,
@@ -41,6 +42,7 @@ function baseItem(overrides: Partial<Record<string, unknown>> = {}) {
 
 beforeEach(() => {
   resetPrismaMock();
+  prismaMock.checklistCustomRequirement.findMany.mockResolvedValue([]);
 });
 
 const NINE = DEFAULT_REQUIRED_CHECKLIST;
@@ -186,6 +188,72 @@ describe("getChecklistProgress", () => {
   });
 });
 
+describe("custom requirements in the gate (033)", () => {
+  const custom = (over: Record<string, unknown> = {}) => ({
+    id: "custom-1",
+    programs: [],
+    required: true,
+    active: true,
+    ...over,
+  });
+  const customRow = (status: ChecklistStatus, over: Record<string, unknown> = {}) =>
+    baseItem({
+      id: "item-c",
+      requirementType: ChecklistRequirementType.CUSTOM,
+      customRequirementId: "custom-1",
+      status,
+      customRequirement: { name: "Vaccination card", description: null, active: true },
+      ...over,
+    });
+
+  it("holds the letter until an active required custom item for the program is approved", async () => {
+    profile({ program: "BSIT" });
+    prismaMock.checklistCustomRequirement.findMany.mockResolvedValue([custom()] as never);
+    prismaMock.preDeploymentChecklistItem.findMany.mockResolvedValue([
+      ...rows(NINE),
+      customRow(ChecklistStatus.PENDING),
+    ] as never);
+    expect(await isEndorsementGateSatisfied("profile-1")).toBe(false);
+
+    prismaMock.preDeploymentChecklistItem.findMany.mockResolvedValue([
+      ...rows(NINE),
+      customRow(ChecklistStatus.APPROVED),
+    ] as never);
+    expect(await isEndorsementGateSatisfied("profile-1")).toBe(true);
+  });
+
+  it("ignores a custom requirement for another program, or an optional one", async () => {
+    profile({ program: "BSIT" });
+    prismaMock.checklistCustomRequirement.findMany.mockResolvedValue([
+      custom({ programs: ["BSCS"] }),
+      custom({ id: "custom-2", required: false }),
+    ] as never);
+    prismaMock.preDeploymentChecklistItem.findMany.mockResolvedValue(rows(NINE) as never);
+    expect(await isEndorsementGateSatisfied("profile-1")).toBe(true);
+  });
+
+  it("counts it in progress, and keeps a retired one visible but not required", async () => {
+    profile({ program: "BSIT" });
+    prismaMock.checklistCustomRequirement.findMany.mockResolvedValue([custom()] as never);
+    prismaMock.preDeploymentChecklistItem.findMany.mockResolvedValue([
+      customRow(ChecklistStatus.PENDING),
+      customRow(ChecklistStatus.APPROVED, {
+        id: "item-r",
+        customRequirementId: "custom-old",
+        customRequirement: { name: "Old form", description: null, active: false },
+      }),
+    ] as never);
+
+    const progress = await getChecklistProgress("profile-1");
+
+    expect(progress.total).toBe(10);
+    expect(progress.items.map((i) => [i.id, i.required])).toEqual([
+      ["item-c", true],
+      ["item-r", false],
+    ]);
+  });
+});
+
 describe("settings", () => {
   it("saves the required list and audits it", async () => {
     await setRequiredChecklistTypes(
@@ -314,6 +382,10 @@ describe("bulkApproveChecklistItems", () => {
     prismaMock.preDeploymentChecklistItem.update.mockResolvedValue(
       baseItem({ id: "a", status: ChecklistStatus.APPROVED }) as never
     );
+    prismaMock.preDeploymentChecklistItem.findMany.mockResolvedValue([
+      { id: "a" },
+      { id: "b" },
+    ] as never);
 
     const result = await bulkApproveChecklistItems(["a", "b"], staffUser);
     expect(result.approved).toEqual([{ id: "a", studentProfileId: "profile-1" }]);
@@ -323,6 +395,16 @@ describe("bulkApproveChecklistItems", () => {
     expect(prismaMock.preDeploymentChecklistItem.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ uploadedAt: null }) })
     );
+  });
+
+  it("never approves a returned (or already approved) item in bulk, keeping its note", async () => {
+    prismaMock.preDeploymentChecklistItem.findMany.mockResolvedValue([] as never); // none pending
+    const result = await bulkApproveChecklistItems(["returned-1"], staffUser);
+    expect(result.approved).toEqual([]);
+    expect(result.failed).toEqual([
+      { id: "returned-1", error: "Only items waiting for review can be approved together" },
+    ]);
+    expect(prismaMock.preDeploymentChecklistItem.update).not.toHaveBeenCalled();
   });
 });
 
@@ -486,5 +568,20 @@ describe("reviewChecklistItem", () => {
         })
       );
     });
+  });
+});
+
+describe("isPartner (audit: an expired MOA is no partner)", () => {
+  const { isPartner } = jest.requireActual("@/lib/services/predeployment/checklistService");
+  const now = new Date("2027-01-01T08:00:00Z");
+  it("counts a signed MOA only until its end date", () => {
+    expect(isPartner({ moaRecords: [{ validTo: new Date("2027-01-01T00:00:00Z") }] }, now)).toBe(
+      true
+    );
+    expect(isPartner({ moaRecords: [{ validTo: new Date("2026-12-31T00:00:00Z") }] }, now)).toBe(
+      false
+    );
+    expect(isPartner({ moaRecords: [] }, now)).toBe(false);
+    expect(isPartner(null, now)).toBe(false);
   });
 });

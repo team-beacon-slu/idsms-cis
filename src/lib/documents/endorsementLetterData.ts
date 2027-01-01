@@ -25,10 +25,12 @@ export async function loadEndorsementLetterData(
       company: {
         select: { name: true, address: true, supervisorName: true, supervisorPosition: true },
       },
+      user: { select: { fullName: true } },
     },
   });
-
-  if (!profile.fullName?.trim()) {
+  // A Google sign-in's name counts: students set up before 24 Dec have only that one.
+  const fullName = profile.fullName?.trim() || profile.user.fullName?.trim();
+  if (!fullName) {
     throw new EndorsementDataIncompleteError(
       "The student's full name is missing — set it on the student's profile first"
     );
@@ -42,7 +44,7 @@ export async function loadEndorsementLetterData(
     referenceCode,
     endorsementDate,
     student: {
-      fullName: profile.fullName.trim(),
+      fullName,
       studentNumber: profile.studentNumber,
       program: profile.program,
       positionTitle: profile.positionTitle,

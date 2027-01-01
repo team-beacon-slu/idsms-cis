@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
+import { MOA_STATUS_LABEL } from "@/lib/utils/labels";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -23,6 +24,7 @@ export function MoaForm({
   const [documentUrl, setDocumentUrl] = useState("");
   const [validFrom, setValidFrom] = useState(renewal?.validFrom ?? "");
   const [validTo, setValidTo] = useState("");
+  const [status, setStatus] = useState("DRAFTING");
   const [programsCovered, setProgramsCovered] = useState<string[]>(renewal?.programsCovered ?? []);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,7 +46,7 @@ export function MoaForm({
     // sendJson shows the server's reason (e.g. the end date is before the start).
     const res = await sendJson(`/api/companies/${companyId}/moa`, {
       method: "POST",
-      body: { documentUrl, validFrom, validTo, programsCovered },
+      body: { documentUrl, validFrom, validTo, programsCovered, status },
     });
 
     setIsSubmitting(false);
@@ -64,7 +66,7 @@ export function MoaForm({
         <CardTitle>Add MOA record</CardTitle>
         <CardDescription>
           Link the MOA in Google Drive and record its validity. The signed copy stays with the
-          department.
+          cluster.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -78,6 +80,30 @@ export function MoaForm({
               onChange={(e) => setDocumentUrl(e.target.value)}
               required
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="moaStatus">Status</Label>
+            <select
+              id="moaStatus"
+              className={selectClassName}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              {(
+                [
+                  "DRAFTING",
+                  "PENDING",
+                  "FOR_HTE_REVIEW",
+                  "FOR_UNIVERSITY_REVIEW",
+                  "APPROVED_ACTIVE",
+                ] as const
+              ).map((s) => (
+                <option key={s} value={s}>
+                  {MOA_STATUS_LABEL[s]}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -122,7 +148,7 @@ export function MoaForm({
             </div>
           </fieldset>
           <Button type="submit" className="w-full cursor-pointer" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : "Create MOA record"}
+            {isSubmitting ? "Saving..." : "Add MOA"}
           </Button>
         </form>
       </CardContent>

@@ -1,3 +1,4 @@
+import { z } from "zod";
 // Company profile + MOA lifecycle management. See PRD Module 2 (FR-MOA-*).
 import { Company, MoaRecord, MoaStatus, Prisma, PrismaClient, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -19,7 +20,8 @@ export const ALLOWED_MOA_TRANSITIONS: Record<MoaStatus, MoaStatus[]> = {
   [MoaStatus.DRAFTING]: [MoaStatus.PENDING],
   [MoaStatus.PENDING]: [MoaStatus.FOR_HTE_REVIEW],
   [MoaStatus.FOR_HTE_REVIEW]: [MoaStatus.FOR_UNIVERSITY_REVIEW],
-  [MoaStatus.FOR_UNIVERSITY_REVIEW]: [MoaStatus.APPROVED_ACTIVE],
+  // Adviser note: SLU can send it back to the company for corrections.
+  [MoaStatus.FOR_UNIVERSITY_REVIEW]: [MoaStatus.APPROVED_ACTIVE, MoaStatus.FOR_HTE_REVIEW],
   [MoaStatus.APPROVED_ACTIVE]: [MoaStatus.EXPIRING, MoaStatus.ARCHIVED],
   [MoaStatus.EXPIRING]: [MoaStatus.EXPIRED, MoaStatus.APPROVED_ACTIVE, MoaStatus.ARCHIVED],
   [MoaStatus.EXPIRED]: [MoaStatus.ARCHIVED],
@@ -44,16 +46,15 @@ export async function createCompany(
   actingUser: { id: string; role: Role },
   ipAddress?: string | null
 ): Promise<Company> {
+  // Adviser note: interns pick a registered company (joinCompany); staff add new ones.
+  if (actingUser.role === Role.STUDENT_INTERN) {
+    throw new CompanyStateError(
+      "Pick your company from the list. Not listed? Ask your internship coordinator to add it."
+    );
+  }
   return prisma.$transaction(async (tx) => {
-    let targetStudentProfileId = input.linkToStudentProfileId;
-
-    if (actingUser.role === Role.STUDENT_INTERN) {
-      const ownProfile = await tx.studentProfile.findUnique({
-        where: { userId: actingUser.id },
-        select: { id: true },
-      });
-      targetStudentProfileId = ownProfile?.id;
-    } else if (targetStudentProfileId) {
+    const targetStudentProfileId = input.linkToStudentProfileId;
+    if (targetStudentProfileId) {
       await assertCanAccessStudent(actingUser, targetStudentProfileId);
     }
 
@@ -267,6 +268,10 @@ export async function mergeCompanies(
       where: { companyId: { in: ids } },
       data: { companyId: keepId },
     });
+    await tx.companySupervisor.updateMany({
+      where: { companyId: { in: ids } },
+      data: { companyId: keepId },
+    });
     await tx.company.updateMany({ where: { id: { in: ids } }, data: { deletedAt: new Date() } });
     await logEvent(
       {
@@ -289,6 +294,9 @@ export interface UpdateCompanyInput {
   supervisorName?: string;
   supervisorContact?: string;
   isForeign?: boolean;
+  contactName?: string | null;
+  contactPosition?: string | null;
+  contactDetails?: string | null;
 }
 
 // FR-MOA-06: edit/verify is staff-only — enforced by the route's requireRole,
@@ -349,6 +357,70 @@ export async function getCompany(companyId: string): Promise<Company | null> {
   return prisma.company.findUnique({ where: { id: companyId } });
 }
 
+// Adviser notes (035): the company's supervisors per department, kept by staff (the route
+// checks the role). An intern picks from this list when their supervisor changes.
+export const companySupervisorSchema = z.object({
+  department: z.string().trim().min(1, "Enter the department").max(120),
+  name: z.string().trim().min(2, "Enter the supervisor's full name").max(200),
+  position: z.string().trim().max(200).optional(),
+  contact: z.string().trim().min(3, "Enter an email or phone number").max(200),
+});
+
+export async function listCompanySupervisors(companyId: string) {
+  return prisma.companySupervisor.findMany({
+    where: { companyId },
+    orderBy: [{ department: "asc" }, { name: "asc" }],
+  });
+}
+
+export async function addCompanySupervisor(
+  companyId: string,
+  input: unknown,
+  actingUserId: string,
+  ipAddress?: string | null
+) {
+  const data = companySupervisorSchema.parse(input);
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.companySupervisor.create({
+      data: { companyId, ...data, position: data.position || null, createdBy: actingUserId },
+    });
+    await logEvent(
+      {
+        userId: actingUserId,
+        action: "COMPANY_SUPERVISOR_ADDED",
+        entityType: "Company",
+        entityId: companyId,
+        ipAddress,
+        detail: { department: data.department, name: data.name },
+      },
+      tx
+    );
+    return row;
+  });
+}
+
+// Safe to delete: each change of supervisor kept its own copy (placement_supervisors).
+export async function removeCompanySupervisor(
+  id: string,
+  actingUserId: string,
+  ipAddress?: string | null
+) {
+  await prisma.$transaction(async (tx) => {
+    const row = await tx.companySupervisor.delete({ where: { id } });
+    await logEvent(
+      {
+        userId: actingUserId,
+        action: "COMPANY_SUPERVISOR_REMOVED",
+        entityType: "Company",
+        entityId: row.companyId,
+        ipAddress,
+        detail: { department: row.department, name: row.name },
+      },
+      tx
+    );
+  });
+}
+
 export interface CreateMoaRecordInput {
   // Optional: when the caller is uploading a file (not a link), it needs the
   // record's id *before* the record exists, to build the Storage object path
@@ -361,6 +433,7 @@ export interface CreateMoaRecordInput {
   documentPath?: string;
   validFrom: Date;
   validTo: Date;
+  status?: MoaStatus;
   programsCovered: MoaRecord["programsCovered"];
 }
 
@@ -382,6 +455,7 @@ export async function createMoaRecord(
         validFrom: input.validFrom,
         validTo: input.validTo,
         programsCovered: input.programsCovered,
+        status: input.status, // a signed MOA is recorded as signed, not walked through 4 steps
       },
     });
     await logEvent(
@@ -391,7 +465,8 @@ export async function createMoaRecord(
         entityType: "MoaRecord",
         entityId: moaRecord.id,
         ipAddress,
-        detail: { companyId: input.companyId },
+        // The starting stage is on record, since it need not be Drafting any more.
+        detail: { companyId: input.companyId, status: moaRecord.status },
       },
       tx
     );
@@ -403,7 +478,8 @@ export async function updateMoaRecordStatus(
   moaId: string,
   newStatus: MoaStatus,
   actingUserId: string,
-  ipAddress?: string | null
+  ipAddress?: string | null,
+  remarks?: string
 ): Promise<MoaRecord> {
   return prisma.$transaction(async (tx) => {
     const current = await tx.moaRecord.findUniqueOrThrow({ where: { id: moaId } });
@@ -423,12 +499,30 @@ export async function updateMoaRecordStatus(
         entityType: "MoaRecord",
         entityId: moaId,
         ipAddress,
-        detail: { from: current.status, to: newStatus },
+        // The remarks live on the change itself: the MOA's history reads step by step.
+        detail: { from: current.status, to: newStatus, ...(remarks && { remarks }) },
       },
       tx
     );
     return updated;
   });
+}
+
+// The newest remark given with a status change, per MOA (they live on the audit entries).
+export async function latestMoaRemarks(moaIds: string[]): Promise<Map<string, string>> {
+  const changes = await prisma.auditLog.findMany({
+    where: { action: "MOA_STATUS_CHANGED", entityType: "MoaRecord", entityId: { in: moaIds } },
+    orderBy: { timestamp: "desc" },
+    select: { entityId: true, detail: true },
+  });
+  const latest = new Map<string, string>();
+  for (const c of changes) {
+    const remarks = (c.detail as { remarks?: unknown } | null)?.remarks;
+    if (c.entityId && typeof remarks === "string" && !latest.has(c.entityId)) {
+      latest.set(c.entityId, remarks);
+    }
+  }
+  return latest;
 }
 
 export async function listMoaRecordsForCompany(companyId: string): Promise<MoaRecord[]> {

@@ -45,7 +45,11 @@ export function SemesterActions({
 
   if (confirmingArchive) {
     return (
-      <div role="group" aria-label={`Confirm archiving ${name}`} className="max-w-xs space-y-2">
+      <div
+        role="group"
+        aria-label={`Confirm archiving ${name}`}
+        className="ml-auto max-w-xs space-y-2 text-left"
+      >
         <p className="text-sm text-foreground">
           Archive {name}? Archiving keeps all records and hides the semester from default views.
         </p>
@@ -57,7 +61,7 @@ export function SemesterActions({
             disabled={pending !== null}
             onClick={() => run("archive")}
           >
-            {pending === "archive" ? "Archiving…" : "Archive semester"}
+            {pending === "archive" ? "Archiving..." : "Archive semester"}
           </Button>
           <Button
             size="sm"
@@ -67,7 +71,7 @@ export function SemesterActions({
             disabled={pending !== null}
             onClick={() => setConfirmingArchive(false)}
           >
-            Keep semester
+            Cancel
           </Button>
         </div>
       </div>
@@ -75,7 +79,7 @@ export function SemesterActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       {!isActive && (
         <Button
           size="sm"
@@ -85,7 +89,7 @@ export function SemesterActions({
           aria-label={`Activate ${name}`}
           onClick={() => run("activate")}
         >
-          {pending === "activate" ? "Activating…" : "Activate"}
+          {pending === "activate" ? "Activating..." : "Activate"}
         </Button>
       )}
       <Button

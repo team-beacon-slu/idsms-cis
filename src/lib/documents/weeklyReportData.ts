@@ -1,3 +1,4 @@
+import { hostForWeek } from "@/lib/services/predeployment/placementService";
 import { prisma } from "@/lib/prisma";
 import { getHolidayCalendarForStudent } from "@/lib/services/attendance/attendanceService";
 import {
@@ -5,7 +6,7 @@ import {
   getConfirmedSubmission,
 } from "@/lib/services/reports/weeklyReportService";
 import { entryCreditedHours } from "@/lib/utils/creditedHours";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { getWeeklyReportDueDate, getWeekStartMonday, toDateKey } from "@/lib/utils/reportDeadline";
 import type { WeeklyReportDocumentData } from "@/lib/documents/weeklyReportTemplate";
 import { loadTimeReportData } from "@/lib/documents/timeReportData";
@@ -72,7 +73,7 @@ export async function loadWeeklyReportDocumentData(
           positionTitle: true,
           requiredHours: true,
           fullName: true,
-          user: { select: { email: true } },
+          user: { select: { email: true, fullName: true } },
           company: { select: { name: true, supervisorName: true } },
           internshipStartDate: true,
         },
@@ -120,14 +121,18 @@ export async function loadWeeklyReportDocumentData(
     firstDay: profile.internshipStartDate,
     timeReports,
     student: {
-      name: profile.fullName?.trim() || displayNameFromEmail(profile.user.email),
+      name: studentName(profile),
       email: profile.user.email,
       studentNumber: profile.studentNumber,
       program: profile.program,
       positionTitle: profile.positionTitle,
       requiredHours: profile.requiredHours,
     },
-    company: profile.company,
+    // The host and supervisor of that week, so a reprint after a transfer or a change of
+    // supervisor still shows who signed for it; the current company when no placement covers it.
+    company:
+      (await hostForWeek(report.studentProfileId, report.weekStart, report.weekEnd)) ??
+      profile.company,
     entries: report.dailyEntries.map((e) => ({
       reportDate: e.reportDate,
       actualHours: e.actualHours == null ? null : Number(e.actualHours),

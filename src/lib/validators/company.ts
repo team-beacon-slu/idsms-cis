@@ -25,6 +25,10 @@ export const updateCompanySchema = z.object({
   supervisorContact: z.string().min(1).optional(),
   isForeign: z.boolean().optional(),
   isVerified: z.boolean().optional(),
+  // Adviser notes (035): the contact person, staff only; an empty field clears it.
+  contactName: z.string().trim().max(200).transform((v) => v || null).optional(),
+  contactPosition: z.string().trim().max(200).transform((v) => v || null).optional(),
+  contactDetails: z.string().trim().max(200).transform((v) => v || null).optional(),
 });
 
 // Validated against the route's *assembled* object (after it resolves
@@ -41,6 +45,16 @@ export const createMoaRecordSchema = z
     validFrom: z.coerce.date(),
     validTo: z.coerce.date(),
     programsCovered: z.array(z.enum(Program)).min(1, "Select at least one program"),
+    // Where it stands when recorded; Expiring/Expired/Archived come later, never at creation.
+    status: z
+      .enum([
+        MoaStatus.DRAFTING,
+        MoaStatus.PENDING,
+        MoaStatus.FOR_HTE_REVIEW,
+        MoaStatus.FOR_UNIVERSITY_REVIEW,
+        MoaStatus.APPROVED_ACTIVE,
+      ])
+      .optional(),
   })
   .refine((data) => Boolean(data.documentUrl) !== Boolean(data.documentPath), {
     message: "Provide either a document link or an uploaded file, not both or neither",
@@ -53,6 +67,7 @@ export const createMoaRecordSchema = z
 
 export const updateMoaStatusSchema = z.object({
   status: z.enum(MoaStatus),
+  remarks: z.string().trim().max(1000).optional(),
 });
 
 export const listCompaniesQuerySchema = z.object({

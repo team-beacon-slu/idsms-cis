@@ -9,7 +9,7 @@ import {
 } from "@/lib/services/reports/documentService";
 import { handleApiError } from "@/lib/utils/apiError";
 import { sluFileName } from "@/lib/documents/slu";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -35,9 +35,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     }
     const profile = await prisma.studentProfile.findUnique({
       where: { id: doc.studentProfileId },
-      select: { fullName: true, user: { select: { email: true } } },
+      select: { fullName: true, user: { select: { email: true, fullName: true } } },
     });
-    const name = profile && (profile.fullName?.trim() || displayNameFromEmail(profile.user.email));
+    const name = profile && studentName(profile);
     const fileName = name && sluFileName({ kind: "JLE", month: doc.periodLabel ?? "" }, name);
     return NextResponse.redirect(await getGeneratedDocumentDownloadUrl(doc, fileName || undefined));
   } catch (error) {

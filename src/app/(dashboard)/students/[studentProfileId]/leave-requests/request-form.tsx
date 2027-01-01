@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Pencil, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -39,8 +39,7 @@ const EMPTY: RequestFormValues = {
 // excuses, so the day isn't deducted. The prefix lets the absence report name it.
 export const NO_DUTY_PREFIX = "No duty: ";
 
-const SELECT_CLASS =
-  "flex h-9 w-full cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm disabled:cursor-not-allowed";
+const SELECT_CLASS = selectClassName;
 
 // Efficiency item 25: a request for today or a past day can't have been filed ahead, so the
 // kind follows the date (Manila calendar). The intern can still change it.
@@ -160,7 +159,7 @@ export function RequestForm({
               disabled={pending}
               onChange={(e) => set({ proofType: e.target.value })}
             >
-              <option value="">Choose…</option>
+              <option value="">Choose...</option>
               <option value="MEDICAL_CERTIFICATE">Medical certificate</option>
               <option value="PROOF_OF_LEAVE">Proof of leave</option>
               <option value="WRITTEN_NOTICE">Written notice</option>
@@ -263,7 +262,7 @@ export function RequestForm({
           className="cursor-pointer gap-1.5 disabled:cursor-not-allowed"
         >
           <Send className="size-3.5" aria-hidden="true" />
-          {pending ? "Saving..." : requestId ? "Resubmit request" : "Send request"}
+          {pending ? "Submitting..." : requestId ? "Resubmit request" : "Submit request"}
         </Button>
         {onDone && requestId && (
           <Button

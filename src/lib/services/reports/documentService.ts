@@ -1,5 +1,6 @@
 // Server-side PDF generation via Puppeteer, with failure recovery/retry logic.
 // See PRD Module 8 (FR-DG-*), especially FR-DG-07 (retry with exponential backoff).
+import { studentName } from "@/lib/utils/displayName";
 import { randomUUID } from "crypto";
 import { DocumentStatus, DocumentType, type GeneratedDocument } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -543,6 +544,7 @@ export async function generateFinalCoverPdf(
       fullName: true,
       studentNumber: true,
       company: { select: { name: true } },
+      user: { select: { fullName: true } },
     },
   });
   const renderedHours = await calculateRenderedHours(studentProfileId);
@@ -553,7 +555,7 @@ export async function generateFinalCoverPdf(
       `The final report cover unlocks at ${threshold} confirmed hours — ${remaining} more hours to go`
     );
   }
-  const fullName = profile.fullName?.trim();
+  const fullName = profile.fullName?.trim() || profile.user.fullName?.trim();
   if (!fullName) {
     throw new FinalReportLockedError("Set your full name on the Profile page first");
   }
@@ -625,6 +627,7 @@ export async function generateFinalTechnicalReportPdf(
         office: true,
         internshipStartDate: true,
         company: { select: { name: true } },
+        user: { select: { email: true, fullName: true } },
       },
     }),
     prisma.finalTechnicalReport.findUnique({ where: { studentProfileId } }),
@@ -674,7 +677,7 @@ export async function generateFinalTechnicalReportPdf(
           referenceCode: code,
           generatedAt: now,
           student: {
-            fullName: profile.fullName?.trim() || profile.studentNumber,
+            fullName: studentName(profile),
             studentNumber: profile.studentNumber,
             program: profile.program,
           },

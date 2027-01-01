@@ -43,15 +43,18 @@ export default function RequestResetPasswordPage() {
     <AuthShell>
       <Card>
         <CardHeader>
-          <CardTitle>Reset your password</CardTitle>
-          <CardDescription>We&apos;ll send a reset link to your SLU email.</CardDescription>
+          <CardTitle>Forgot your password?</CardTitle>
+          <CardDescription>
+            The Super admin resets it and gives you a temporary password to sign in with.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {submitted ? (
             <div className="flex items-start gap-3 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
               <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                If an account with that email exists, a reset link has been sent. Check your inbox.
+                If an account with that email exists, the Super admin has been asked to reset it.
+                They will give you a temporary password; you choose a new one when you sign in.
               </span>
             </div>
           ) : (
@@ -78,7 +81,7 @@ export default function RequestResetPasswordPage() {
               )}
               <Button type="submit" className="w-full cursor-pointer" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                {isSubmitting ? "Sending..." : "Send reset link"}
+                {isSubmitting ? "Sending..." : "Ask the Super admin"}
               </Button>
             </form>
           )}

@@ -66,7 +66,7 @@ export function DataRequestActions({ id, email }: { id: string; email: string })
   }
 
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className="flex flex-wrap items-start justify-end gap-2">
       <PasswordAction
         triggerLabel="Generate export"
         confirmLabel="Confirm and download"
@@ -90,7 +90,7 @@ export function DataRequestActions({ id, email }: { id: string; email: string })
               disabled={pending}
               onClick={markFulfilled}
             >
-              {pending ? "Saving…" : "Confirm"}
+              {pending ? "Saving..." : "Confirm"}
             </Button>
             <Button
               type="button"

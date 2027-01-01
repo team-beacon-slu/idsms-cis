@@ -58,6 +58,7 @@ enum ChecklistRequirementType {
   MOA
   PROOF_OF_CORPORATE_LEGITIMACY // foreign-owned host companies only
   INTERNSHIP_AGREEMENT // irregular students only
+  CUSTOM // 033: a requirement the coordinator added; see customRequirementId
 }
 
 enum ChecklistStatus {
@@ -180,28 +181,29 @@ model Session {
 // ── Core domain tables ──────────────────────────────────────────────────
 
 model User {
-  holidaysAdded         HolidayCalendarEntry[] @relation("HolidayCreatedBy")
-  departmentEventsAdded DepartmentEvent[]      @relation("DepartmentEventCreatedBy")
-  id                    String                 @id @default(uuid()) @db.Uuid
-  email                 String                 @unique
-  hashedPassword        String                 @map("hashed_password")
-  role                  Role
-  isActive              Boolean                @default(true) @map("is_active")
-  mustResetPassword     Boolean                @default(true) @map("must_reset_password")
-  failedLoginAttempts   Int                    @default(0) @map("failed_login_attempts")
-  lockedUntil           DateTime?              @map("locked_until")
+  holidaysAdded           HolidayCalendarEntry[]       @relation("HolidayCreatedBy")
+  departmentEventsAdded   DepartmentEvent[]            @relation("DepartmentEventCreatedBy")
+  customRequirementsAdded ChecklistCustomRequirement[] @relation("CustomRequirementCreatedBy")
+  id                      String                       @id @default(uuid()) @db.Uuid
+  email                   String                       @unique
+  hashedPassword          String                       @map("hashed_password")
+  role                    Role
+  isActive                Boolean                      @default(true) @map("is_active")
+  mustResetPassword       Boolean                      @default(true) @map("must_reset_password")
+  failedLoginAttempts     Int                          @default(0) @map("failed_login_attempts")
+  lockedUntil             DateTime?                    @map("locked_until")
   // FR-CK-05: null until the user agrees to the privacy notice; a new version asks again.
-  privacyConsentAt      DateTime?              @map("privacy_consent_at") @db.Timestamptz
-  privacyConsentVersion String?                @map("privacy_consent_version")
+  privacyConsentAt        DateTime?                    @map("privacy_consent_at") @db.Timestamptz
+  privacyConsentVersion   String?                      @map("privacy_consent_version")
   // Display name for staff (students' legal name lives on student_profiles.full_name).
-  fullName              String?                @map("full_name")
+  fullName                String?                      @map("full_name")
   // ai-assist-plan step 6: each person can turn AI hints off for themselves.
-  aiAssist              Boolean                @default(true) @map("ai_assist")
+  aiAssist                Boolean                      @default(true) @map("ai_assist")
   // 031: off = notices stay in the bell and inbox; email-only messages still send.
-  emailNotifications    Boolean                @default(true) @map("email_notifications")
-  createdAt             DateTime               @default(now()) @map("created_at")
-  updatedAt             DateTime               @updatedAt @map("updated_at")
-  deletedAt             DateTime?              @map("deleted_at")
+  emailNotifications      Boolean                      @default(true) @map("email_notifications")
+  createdAt               DateTime                     @default(now()) @map("created_at")
+  updatedAt               DateTime                     @updatedAt @map("updated_at")
+  deletedAt               DateTime?                    @map("deleted_at")
 
   accounts               Account[]
   sessions               Session[]
@@ -361,8 +363,13 @@ model Company {
   hteReply           String?      @map("hte_reply")
   hteReplyAt         DateTime?    @map("hte_reply_at") @db.Timestamptz(3)
   hteReplyBy         String?      @map("hte_reply_by") @db.Uuid
+  // Adviser notes (035): the company's contact person, staff only.
+  contactName        String?      @map("contact_name")
+  contactPosition    String?      @map("contact_position")
+  contactDetails     String?      @map("contact_details")
 
   students    StudentProfile[]
+  supervisors CompanySupervisor[]
   moaRecords  MoaRecord[]
   holidays    HolidayCalendarEntry[]
   evaluations CompanyEvaluation[]
@@ -405,13 +412,52 @@ model CompanyPlacement {
   retractionNotedById String?   @map("retraction_noted_by") @db.Uuid
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id])
-  company        Company        @relation(fields: [companyId], references: [id])
+  studentProfile StudentProfile        @relation(fields: [studentProfileId], references: [id])
+  company        Company               @relation(fields: [companyId], references: [id])
+  supervisors    PlacementSupervisor[]
 
   @@index([studentProfileId])
   @@index([companyId])
   @@index([retractionNotedById])
   @@map("company_placements")
+}
+
+// The company's supervisors per department (035), kept by staff; an intern picks from it.
+model CompanySupervisor {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  department String
+  name       String
+  position   String?
+  contact    String
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([createdBy])
+  @@map("company_supervisors")
+}
+
+// A change of supervisor during a placement (032), dated. The supervisor on a date is the
+// latest row on or before it, else the company's own supervisor.
+model PlacementSupervisor {
+  id                 String   @id @default(uuid()) @db.Uuid
+  placementId        String   @map("placement_id") @db.Uuid
+  supervisorName     String   @map("supervisor_name")
+  supervisorPosition String?  @map("supervisor_position")
+  supervisorContact  String   @map("supervisor_contact")
+  department         String? // 035: copied from the company's supervisor list
+  effectiveFrom      DateTime @map("effective_from") @db.Date
+  createdBy          String?  @map("created_by") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  placement CompanyPlacement @relation(fields: [placementId], references: [id])
+
+  @@index([placementId, effectiveFrom])
+  @@index([createdBy])
+  @@map("placement_supervisors")
 }
 
 // SAMCIS's company visit before the internship ends (025).
@@ -472,28 +518,52 @@ model MoaRecord {
 }
 
 model PreDeploymentChecklistItem {
-  id               String                   @id @default(uuid()) @db.Uuid
-  studentProfileId String                   @map("student_profile_id") @db.Uuid
-  requirementType  ChecklistRequirementType @map("requirement_type")
-  status           ChecklistStatus          @default(PENDING)
+  id                  String                   @id @default(uuid()) @db.Uuid
+  studentProfileId    String                   @map("student_profile_id") @db.Uuid
+  requirementType     ChecklistRequirementType @map("requirement_type")
+  // 033: set only when requirementType is CUSTOM.
+  customRequirementId String?                  @map("custom_requirement_id") @db.Uuid
+  status              ChecklistStatus          @default(PENDING)
   // Holds a Storage object path (resolved to a signed URL at read time), not
   // a fetchable URL — renamed from fileUrl since nothing wrote it before now.
-  filePath         String?                  @map("file_path")
-  reviewerId       String?                  @map("reviewer_id") @db.Uuid
-  reviewDate       DateTime?                @map("review_date")
-  comments         String?
+  filePath            String?                  @map("file_path")
+  reviewerId          String?                  @map("reviewer_id") @db.Uuid
+  reviewDate          DateTime?                @map("review_date")
+  comments            String?
   // 027: the intern says the file is on Google Classroom; cleared by approve/return.
-  uploadedAt       DateTime?                @map("uploaded_at") @db.Timestamptz(3)
-  archivedAt       DateTime?                @map("archived_at")
-  createdAt        DateTime                 @default(now()) @map("created_at")
-  updatedAt        DateTime                 @updatedAt @map("updated_at")
+  uploadedAt          DateTime?                @map("uploaded_at") @db.Timestamptz(3)
+  archivedAt          DateTime?                @map("archived_at")
+  createdAt           DateTime                 @default(now()) @map("created_at")
+  updatedAt           DateTime                 @updatedAt @map("updated_at")
 
-  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id])
-  reviewer       User?          @relation("ChecklistReviewer", fields: [reviewerId], references: [id])
+  studentProfile    StudentProfile              @relation(fields: [studentProfileId], references: [id])
+  reviewer          User?                       @relation("ChecklistReviewer", fields: [reviewerId], references: [id])
+  customRequirement ChecklistCustomRequirement? @relation(fields: [customRequirementId], references: [id])
 
-  @@unique([studentProfileId, requirementType])
+  // 033: one row per built-in type (custom_requirement_id null) and one per custom
+  // requirement, enforced by two partial unique indexes Prisma can't express.
   @@index([reviewerId])
+  @@index([customRequirementId])
   @@map("pre_deployment_checklist_items")
+}
+
+// 033: requirements the coordinator or Super Admin adds beyond the built-in types. Retired
+// (active = false), never deleted, so approved items keep their history.
+model ChecklistCustomRequirement {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  programs    Program[] // empty = every program
+  required    Boolean   @default(true)
+  active      Boolean   @default(true)
+  createdById String?   @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  createdBy User?                        @relation("CustomRequirementCreatedBy", fields: [createdById], references: [id])
+  items     PreDeploymentChecklistItem[]
+
+  @@index([createdById])
+  @@map("checklist_custom_requirements")
 }
 
 model WorkPlan {

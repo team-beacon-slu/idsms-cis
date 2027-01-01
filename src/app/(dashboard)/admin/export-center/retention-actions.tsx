@@ -45,7 +45,7 @@ export function RetentionActions({ id, label }: { id: string; label: string }) {
   }
 
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className="flex flex-wrap items-start justify-end gap-2">
       <Button
         type="button"
         variant="outline"
@@ -55,7 +55,7 @@ export function RetentionActions({ id, label }: { id: string; label: string }) {
         onClick={keep}
         aria-label={`Keep ${label}`}
       >
-        {pending ? "Saving…" : "Keep"}
+        {pending ? "Saving..." : "Keep"}
       </Button>
       <PasswordAction
         triggerLabel="Delete permanently"

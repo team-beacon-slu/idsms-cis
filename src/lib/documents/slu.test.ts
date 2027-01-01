@@ -1,4 +1,22 @@
-import { nameParts, sluFileName } from "@/lib/documents/slu";
+import { combineDocuments, nameParts, samcisDocument, sluFileName } from "@/lib/documents/slu";
+
+describe("combineDocuments (batch print)", () => {
+  it("keeps one head and starts every later document on a new page", () => {
+    const html = combineDocuments("Batch", [
+      samcisDocument("A", "<p>first</p>"),
+      samcisDocument("B", "<p>second</p>"),
+    ]);
+    expect(html.match(/<head>/g)).toHaveLength(1);
+    expect(html.match(/<body>/g)).toHaveLength(1);
+    expect(html).toContain("<title>Batch</title>");
+    expect(html).toMatch(/<section class="batch-doc">[\s\S]*first[\s\S]*<\/section>/);
+    expect(html).toMatch(/<section class="batch-doc page">[\s\S]*second/);
+  });
+
+  it("refuses an empty batch", () => {
+    expect(() => combineDocuments("Batch", [])).toThrow();
+  });
+});
 
 describe("SLU file names (OJT Documentation Guidelines)", () => {
   it("splits 'Last, First M.' and drops middle initials and spaces", () => {
@@ -9,6 +27,12 @@ describe("SLU file names (OJT Documentation Guidelines)", () => {
     expect(nameParts("Santos, Ana")).toEqual({ last: "Santos", first: "Ana" });
     expect(nameParts("Ana M Santos")).toEqual({ last: "Santos", first: "Ana" });
     expect(nameParts("Peña, José")).toEqual({ last: "Pena", first: "Jose" });
+    // "First Last" names (Google Classroom lists) keep compound surnames whole.
+    expect(nameParts("Juan Dela Cruz")).toEqual({ last: "DelaCruz", first: "Juan" });
+    expect(nameParts("Maria Ana de la Paz")).toEqual({ last: "delaPaz", first: "MariaAna" });
+    expect(nameParts("Jose P. Del Rosario")).toEqual({ last: "DelRosario", first: "Jose" });
+    // A particle-like first name is still a first name.
+    expect(nameParts("San Juan")).toEqual({ last: "Juan", first: "San" });
   });
 
   it("names each document the way SLU asks", () => {

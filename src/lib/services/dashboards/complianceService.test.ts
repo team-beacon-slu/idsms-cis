@@ -17,6 +17,7 @@ import { DEFAULT_REQUIRED_CHECKLIST } from "@/lib/services/predeployment/checkli
 
 beforeEach(() => {
   resetPrismaMock();
+  prismaMock.checklistCustomRequirement.findMany.mockResolvedValue([]);
 });
 
 const NOW = new Date("2026-10-12T00:00:00Z"); // Mon 08:00 Manila -> due week 2026-10-05
@@ -593,6 +594,11 @@ describe("filterRows", () => {
 
   it("returns an empty list when nothing matches", () => {
     expect(filterRows(rows, { status: "COMPLETED" })).toEqual([]);
+    // Adviser note: sort students by class code.
+    const byClass = filterRows(rows, { classGroupId: rows[0].classGroupId });
+    expect(byClass.length).toBeGreaterThan(0);
+    expect(byClass.every((r) => r.classGroupId === rows[0].classGroupId)).toBe(true);
+    expect(filterRows(rows, { classGroupId: "no-such-class" })).toEqual([]);
   });
 });
 

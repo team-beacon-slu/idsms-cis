@@ -100,8 +100,8 @@ export function BulkEndorsementButton({
         <DialogHeader>
           <DialogTitle>Bulk endorsement letters — {classGroupName}</DialogTitle>
           <DialogDescription>
-            Generates a letter for every student whose 9 requirements are approved (up to 40 at a
-            time). Re-enter your password to continue.
+            Generates a letter for every student whose required items are all approved (up to 40 at
+            a time). Re-enter your password to continue.
           </DialogDescription>
         </DialogHeader>
         {result ? (

@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// FR-MOA-01: students and faculty (any of the 4 roles) can register a company.
+// FR-MOA-01: staff register companies; interns pick a registered one (adviser note),
+// so createCompany refuses them.
 export async function POST(req: NextRequest) {
   try {
     const user = await requireUserApi();

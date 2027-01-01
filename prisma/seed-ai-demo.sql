@@ -210,8 +210,11 @@ begin
     for w in 0..3 loop
       ws := monday + w * 7;
       wr := gen_random_uuid();
-      insert into weekly_reports (id, student_profile_id, week_start, week_end, total_hours, status, revision_history)
-        values (wr, sp, ws, ws + 4, 40, case when w < 3 then 'APPROVED' else 'PENDING' end::"WeeklyReportStatus",
+      -- running_total = earlier approved weeks + this one (weeks 1-3 are approved), as the app
+      -- stores it; left at 0 the reports showed "beginning: -40 of 600".
+      insert into weekly_reports (id, student_profile_id, week_start, week_end, total_hours, running_total,
+                                  remaining_hours, status, revision_history)
+        values (wr, sp, ws, ws + 4, 40, 40 * (w + 1), 600 - 40 * (w + 1), case when w < 3 then 'APPROVED' else 'PENDING' end::"WeeklyReportStatus",
                 jsonb_build_array(jsonb_build_object('type', 'SUBMITTED', 'timestamp', (ws + 5)::timestamptz,
                   'referenceCode', format('DEMO-%s-W%s', i, w + 1), 'late', false, 'reasonForDelay', null,
                   'submittedBy', uid::text)));

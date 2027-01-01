@@ -30,7 +30,17 @@ const SHORT: Record<string, string> = {
   INTERNSHIP_AGREEMENT: "Agreement",
 };
 
-export function ChecklistGrid({ rows, columns }: { rows: GridRow[]; columns: string[] }) {
+export function ChecklistGrid({
+  rows,
+  columns,
+  customNames = {},
+}: {
+  rows: GridRow[];
+  columns: string[];
+  /** Column key (a custom requirement id) to the name the coordinator gave it. */
+  customNames?: Record<string, string>;
+}) {
+  const nameOf = (c: string) => requirementLabel(c, customNames[c]);
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
@@ -40,6 +50,21 @@ export function ChecklistGrid({ rows, columns }: { rows: GridRow[]; columns: str
       .filter((i) => i.uploaded && i.status === "PENDING")
       .map((i) => i.id)
   );
+  // Ids a column or row checkbox selects: pending items the intern marked uploaded, so one
+  // tick never approves a requirement nobody submitted (a paper copy: tick its own box).
+  const pendingIn = (items: Array<{ id: string; status: string; uploaded: boolean } | undefined>) =>
+    items.filter((i) => i?.status === "PENDING" && i.uploaded).map((i) => i!.id);
+  const columnIds = (c: string) => pendingIn(rows.map((r) => r.items[c]));
+  const rowIds = (r: GridRow) => pendingIn(Object.values(r.items));
+  const allSelected = (ids: string[]) => ids.length > 0 && ids.every((id) => selected.has(id));
+  // Tick a whole column or row; when every box in it is ticked already, untick them.
+  const toggleGroup = (ids: string[]) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (ids.every((id) => next.has(id))) ids.forEach((id) => next.delete(id));
+      else ids.forEach((id) => next.add(id));
+      return next;
+    });
   const toggle = (id: string) =>
     setSelected((s) => {
       const next = new Set(s);
@@ -117,29 +142,56 @@ export function ChecklistGrid({ rows, columns }: { rows: GridRow[]; columns: str
               <th scope="col" className="sticky left-0 bg-card px-3 py-2 text-left font-medium">
                 Intern
               </th>
-              {columns.map((c) => (
-                <th
-                  key={c}
-                  scope="col"
-                  title={requirementLabel(c)}
-                  className="px-2 py-2 text-center font-medium whitespace-nowrap"
-                >
-                  {SHORT[c] ?? requirementLabel(c)}
-                </th>
-              ))}
+              {columns.map((c) => {
+                const ids = columnIds(c);
+                return (
+                  <th
+                    key={c}
+                    scope="col"
+                    title={nameOf(c)}
+                    className="px-2 py-2 text-center font-medium whitespace-nowrap"
+                  >
+                    <label className="inline-flex min-h-10 cursor-pointer flex-col items-center justify-center gap-0.5">
+                      <span className="max-w-28 truncate">{SHORT[c] ?? nameOf(c)}</span>
+                      <input
+                        type="checkbox"
+                        checked={allSelected(ids)}
+                        disabled={pending || ids.length === 0}
+                        onChange={() => toggleGroup(ids)}
+                        className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
+                      />
+                      <span className="sr-only">
+                        Select all {nameOf(c)} items ({ids.length})
+                      </span>
+                    </label>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((r) => (
               <tr key={r.studentId}>
                 <th scope="row" className="sticky left-0 bg-card px-3 py-2 text-left font-medium">
-                  <Link
-                    href={`/students/${r.studentId}/checklist`}
-                    prefetch={false}
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {r.name}
-                  </Link>
+                  <span className="flex items-center gap-2">
+                    <label className="inline-flex min-h-10 min-w-6 cursor-pointer items-center">
+                      <input
+                        type="checkbox"
+                        checked={allSelected(rowIds(r))}
+                        disabled={pending || rowIds(r).length === 0}
+                        onChange={() => toggleGroup(rowIds(r))}
+                        className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
+                      />
+                      <span className="sr-only">Select all items for {r.name}</span>
+                    </label>
+                    <Link
+                      href={`/students/${r.studentId}/checklist`}
+                      prefetch={false}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {r.name}
+                    </Link>
+                  </span>
                 </th>
                 {columns.map((c) => {
                   const item = r.items[c];
@@ -160,7 +212,7 @@ export function ChecklistGrid({ rows, columns }: { rows: GridRow[]; columns: str
                       </td>
                     );
                   }
-                  const label = `${requirementLabel(c)} for ${r.name}`;
+                  const label = `${nameOf(c)} for ${r.name}`;
                   return (
                     <td key={c} className="px-2 py-1 text-center">
                       <label className="inline-flex min-h-10 min-w-10 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md hover:bg-muted">

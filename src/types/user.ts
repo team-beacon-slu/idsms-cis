@@ -18,6 +18,7 @@ export interface SafeUser {
 
 export interface BulkImportRowResult {
   rowNumber: number;
+  fullName?: string | null;
   studentNumber: string;
   email: string;
   status: "created" | "skipped";

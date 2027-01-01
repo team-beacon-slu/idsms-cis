@@ -6,13 +6,41 @@ import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+// What each role may do, so the admin picks knowingly. Mirrors the API role checks: change
+// both together. The Department Head signs in as Super admin (no separate role, Jay 24 Dec).
 const STAFF_ROLES = [
-  { value: "FACULTY_ADVISER", label: "Faculty adviser" },
-  { value: "DEPARTMENT_COORDINATOR", label: "Internship coordinator" },
-  { value: "SUPER_ADMIN", label: "Super admin" },
+  {
+    value: "FACULTY_ADVISER",
+    label: "Faculty adviser",
+    can: [
+      "See only the interns in the class groups assigned to them",
+      "Approve or return weekly reports, checklist items and final reports",
+      "Record MOAs and OJT visits; print endorsement letters for their classes",
+    ],
+  },
+  {
+    value: "DEPARTMENT_COORDINATOR",
+    label: "Internship coordinator",
+    can: [
+      "Add students (one by one or a class list) and assign advisers to class groups",
+      "Approve work plans, checklist items and final reports; register companies and MOAs",
+      "Set required hours, extra requirements, company days off and events",
+      "Not: review weekly reports, create staff accounts or see the audit log",
+    ],
+  },
+  {
+    value: "SUPER_ADMIN",
+    label: "Super admin (Department Head)",
+    can: [
+      "Do everything a coordinator can",
+      "Create staff accounts; unlock or sign out any account",
+      "Open and archive semesters; see the audit log and the export center",
+      "Change system settings and answer data-privacy requests",
+    ],
+  },
 ] as const;
 
 // POST /api/users existed with no form, so faculty and coordinator accounts could not
@@ -86,7 +114,7 @@ export function CreateStaffForm() {
             id="staff-role"
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="h-9 w-full cursor-pointer rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:w-56"
+            className={`${selectClassName} sm:w-64`}
           >
             {STAFF_ROLES.map((r) => (
               <option key={r.value} value={r.value}>
@@ -95,11 +123,24 @@ export function CreateStaffForm() {
             ))}
           </select>
         </div>
-        <Button type="submit" disabled={isPending} className="cursor-pointer gap-1.5">
-          <UserPlus className="size-4" aria-hidden="true" />
+        <Button type="submit" disabled={isPending}>
+          <UserPlus aria-hidden="true" />
           {isPending ? "Creating..." : "Create account"}
         </Button>
       </form>
+      <div
+        aria-live="polite"
+        className="rounded-lg border border-border bg-white/60 p-4 text-sm dark:bg-white/5"
+      >
+        <p className="font-medium text-foreground">
+          {STAFF_ROLES.find((r) => r.value === role)?.label} can:
+        </p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+          {STAFF_ROLES.find((r) => r.value === role)?.can.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
       {created && (
         <div
           role="status"

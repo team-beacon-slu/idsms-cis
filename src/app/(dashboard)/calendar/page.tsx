@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Clock3 } from "lucide-react";
 import { Role } from "@prisma/client";
 import { requireUserPage } from "@/lib/auth/session";
@@ -15,11 +16,8 @@ import { getLatestApprovedWorkPlanForStudent } from "@/lib/services/predeploymen
 import { formatSchedule, parseScheduleConfig } from "@/lib/utils/schedule";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UnifiedCalendarView } from "./unified-calendar-view";
-import { DayList } from "./day-list";
 import { FeedLink } from "./feed-link";
 import { feedToken } from "@/lib/calendar/icsFeed";
-import { listDepartmentEvents } from "@/lib/services/calendar/departmentEventService";
-import { listCompanyDays } from "@/lib/services/calendar/companyDaysService";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 
@@ -63,19 +61,9 @@ export default async function CalendarPage() {
   }
   // Reuse the view just built: rebuilding it per detector doubled the page's queries.
   const highVolumeWeeks = isFaculty ? await detectHighVolumeSubmissionWeeks(user.id, events) : [];
-  const [endorsementSpikes, companyDays, departmentEvents, hostCompanies] = coordinatorView
-    ? await Promise.all([
-        detectEndorsementLetterSpikes(user.id, events),
-        listCompanyDays(),
-        listDepartmentEvents(),
-        // Companies with interns this semester: the only ones a day off can matter to.
-        prisma.company.findMany({
-          where: { deletedAt: null, students: { some: { semester: { isActive: true } } } },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true },
-        }),
-      ])
-    : [[], [], [], []];
+  const endorsementSpikes = coordinatorView
+    ? await detectEndorsementLetterSpikes(user.id, events)
+    : [];
 
   return (
     <div className="space-y-6">
@@ -129,60 +117,19 @@ export default async function CalendarPage() {
       )}
 
       {coordinatorView && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Company days off</CardTitle>
-            <CardDescription>
-              Interns follow their host company&apos;s calendar, not the school&apos;s: an
-              anniversary, a company holiday or a work suspension is a day off only for the interns
-              placed there. A school suspension reaches only interns whose host company is the
-              school. Interns can add upcoming days for their own company too.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DayList
-              id="company-day"
-              endpoint="/api/company-days"
-              companies={hostCompanies}
-              days={companyDays.map((d) => ({
-                id: d.id,
-                date: d.date.toISOString(),
-                name: `${d.company?.name ?? ""}: ${d.name}`,
-              }))}
-              nameLabel="Reason"
-              placeholder="e.g. Company anniversary"
-              addedMessage="Day off added for that company's interns"
-              removedMessage="Day off removed"
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {coordinatorView && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Department events</CardTitle>
-            <CardDescription>
-              Orientations, seminars and other dates every intern and adviser should see. They show
-              on everyone&apos;s calendar this semester; they are not days off.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DayList
-              id="department-event"
-              endpoint="/api/department-events"
-              days={departmentEvents.map((d) => ({
-                id: d.id,
-                date: d.date.toISOString(),
-                name: d.title,
-              }))}
-              nameLabel="Event"
-              placeholder="e.g. Pre-deployment orientation"
-              addedMessage="Event added to everyone's calendar"
-              removedMessage="Event removed"
-            />
-          </CardContent>
-        </Card>
+        // Adviser note: the Calendar only shows dates; each kind is added where it belongs.
+        <p className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">Adding dates: </span>a company&apos;s days
+          off are added on{" "}
+          <Link href="/companies" className="underline underline-offset-4">
+            that company&apos;s page
+          </Link>
+          ; cluster events (orientations, seminars) on{" "}
+          <Link href="/semesters" className="underline underline-offset-4">
+            Semesters
+          </Link>
+          .
+        </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-4 text-sm">
