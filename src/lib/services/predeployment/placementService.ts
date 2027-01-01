@@ -230,12 +230,20 @@ export async function listPlacementsForStudent(studentProfileId: string) {
   });
 }
 
-export const supervisorChangeSchema = z.object({
-  supervisorName: z.string().trim().min(2, "Enter the supervisor's full name").max(200),
-  supervisorPosition: z.string().trim().max(200).optional(),
-  supervisorContact: z.string().trim().min(3, "Enter an email or phone number").max(200),
-  effectiveFrom: z.iso.date().transform((d) => new Date(`${d}T00:00:00.000Z`)),
-});
+// Adviser notes (035): the intern picks the new supervisor from the company's list. Typing
+// one in stays possible only while the company has no list yet.
+export const supervisorChangeSchema = z
+  .object({
+    companySupervisorId: z.uuid().optional(),
+    supervisorName: z.string().trim().min(2, "Enter the supervisor's full name").max(200).optional(),
+    supervisorPosition: z.string().trim().max(200).optional(),
+    supervisorContact: z.string().trim().min(3, "Enter an email or phone number").max(200).optional(),
+    effectiveFrom: z.iso.date().transform((d) => new Date(`${d}T00:00:00.000Z`)),
+  })
+  .refine((d) => d.companySupervisorId || (d.supervisorName && d.supervisorContact), {
+    message: "Choose your new supervisor",
+    path: ["companySupervisorId"],
+  });
 
 // Panel revisions (Nov 2026): the intern's supervisor changed during the placement. Kept
 // as a dated row so each week's report prints the supervisor of that week. The intern
@@ -268,13 +276,33 @@ export async function changeSupervisor(
   if (data.effectiveFrom > manilaToday) {
     throw new PlacementStateError("Record the change on or after the day it happens");
   }
+  const listed = await prisma.companySupervisor.findMany({
+    where: { companyId: placement.company.id },
+    select: { id: true, department: true, name: true, position: true, contact: true },
+  });
+  let picked: { name: string; position: string | null; contact: string; department: string | null };
+  if (data.companySupervisorId) {
+    const s = listed.find((x) => x.id === data.companySupervisorId);
+    if (!s) throw new PlacementStateError("That supervisor isn't on this company's list");
+    picked = s;
+  } else if (listed.length > 0) {
+    throw new PlacementStateError("Choose your new supervisor from the company's list");
+  } else {
+    picked = {
+      name: data.supervisorName!,
+      position: data.supervisorPosition || null,
+      contact: data.supervisorContact!,
+      department: null,
+    };
+  }
   const row = await prisma.$transaction(async (tx) => {
     const created = await tx.placementSupervisor.create({
       data: {
         placementId,
-        supervisorName: data.supervisorName,
-        supervisorPosition: data.supervisorPosition || null,
-        supervisorContact: data.supervisorContact,
+        supervisorName: picked.name,
+        supervisorPosition: picked.position,
+        supervisorContact: picked.contact,
+        department: picked.department,
         effectiveFrom: data.effectiveFrom,
         createdBy: actingUser.id,
       },
@@ -297,7 +325,7 @@ export async function changeSupervisor(
       placement.studentProfileId,
       "SUPERVISOR_CHANGED",
       "Change of supervisor",
-      `An intern at ${placement.company.name} recorded a new supervisor, ${data.supervisorName}.`
+      `An intern at ${placement.company.name} recorded a new supervisor, ${picked.name}${picked.department ? ` (${picked.department})` : ""}.`
     );
   }
   return row;
@@ -352,6 +380,12 @@ export async function listPlacementsForCompany(companyId: string) {
           semester: { select: { name: true } },
           user: { select: { fullName: true } },
         },
+      },
+      // Adviser notes: staff see each intern's current supervisor.
+      supervisors: {
+        orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
+        take: 1,
+        select: { supervisorName: true, department: true },
       },
     },
   });

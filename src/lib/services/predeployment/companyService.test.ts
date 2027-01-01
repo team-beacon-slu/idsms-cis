@@ -20,7 +20,10 @@ import {
   setCompanyVerified,
   updateCompany,
   updateMoaRecordStatus,
+  addCompanySupervisor,
+  removeCompanySupervisor,
 } from "@/lib/services/predeployment/companyService";
+import { updateCompanySchema } from "@/lib/validators/company";
 
 beforeEach(() => {
   resetPrismaMock();
@@ -414,6 +417,10 @@ describe("company duplicates (FR-MOA-02)", () => {
       where: { companyId: { in: ["dup"] } },
       data: { companyId: "keep" },
     });
+    expect(prismaMock.companySupervisor.updateMany).toHaveBeenCalledWith({
+      where: { companyId: { in: ["dup"] } },
+      data: { companyId: "keep" },
+    });
     expect(prismaMock.company.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ["dup"] } },
       data: { deletedAt: expect.any(Date) },
@@ -432,5 +439,52 @@ describe("company duplicates (FR-MOA-02)", () => {
     prismaMock.company.findMany.mockResolvedValue([{ id: "keep", name: "A" }] as never);
     await expect(mergeCompanies("keep", ["dup"], "coord-1")).rejects.toThrow(CompanyStateError);
     expect(prismaMock.studentProfile.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("company supervisors and contact person (adviser notes)", () => {
+  it("adds a supervisor with their department and audits it", async () => {
+    prismaMock.companySupervisor.create.mockResolvedValue({ id: "sv-1" } as never);
+    await addCompanySupervisor(
+      "co-1",
+      { department: " Radiology ", name: "Rosa Reyes", contact: "rosa@acme.test" },
+      "adviser-1"
+    );
+    expect(prismaMock.companySupervisor.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        companyId: "co-1",
+        department: "Radiology",
+        position: null,
+        createdBy: "adviser-1",
+      }),
+    });
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ action: "COMPANY_SUPERVISOR_ADDED" }),
+      })
+    );
+  });
+
+  it("refuses a supervisor without a department, and audits a removal", async () => {
+    await expect(
+      addCompanySupervisor("co-1", { department: "", name: "Rosa", contact: "rosa@x.test" }, "a")
+    ).rejects.toThrow();
+    prismaMock.companySupervisor.delete.mockResolvedValue({
+      companyId: "co-1",
+      department: "Radiology",
+      name: "Rosa Reyes",
+    } as never);
+    await removeCompanySupervisor("sv-1", "adviser-1");
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ action: "COMPANY_SUPERVISOR_REMOVED", entityId: "co-1" }),
+      })
+    );
+  });
+
+  it("an emptied contact person field clears it", () => {
+    expect(
+      updateCompanySchema.parse({ contactName: "  ", contactDetails: "0917 000 0000" })
+    ).toEqual({ contactName: null, contactDetails: "0917 000 0000" });
   });
 });

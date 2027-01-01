@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { selectClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { sendJson } from "@/lib/utils/sendJson";
+import type { SupervisorOption } from "./company-contacts";
 
 // The coordinator or Super admin pulls an intern out: their last day and why (adviser note).
 export function PullOutForm({ studentProfileId }: { studentProfileId: string }) {
@@ -136,8 +139,16 @@ export function VisitForm({ companyId }: { companyId: string }) {
 }
 
 // A change of supervisor during the placement, from the day it happened (panel revisions).
-export function SupervisorChangeForm({ placementId }: { placementId: string }) {
+// Adviser notes: picked from the company's list when staff have made one.
+export function SupervisorChangeForm({
+  placementId,
+  options,
+}: {
+  placementId: string;
+  options: SupervisorOption[];
+}) {
   const router = useRouter();
+  const [companySupervisorId, setPick] = useState("");
   const [supervisorName, setName] = useState("");
   const [supervisorPosition, setPosition] = useState("");
   const [supervisorContact, setContact] = useState("");
@@ -149,7 +160,10 @@ export function SupervisorChangeForm({ placementId }: { placementId: string }) {
     setPending(true);
     const res = await sendJson(`/api/placements/${placementId}/supervisor`, {
       method: "POST",
-      body: { supervisorName, supervisorPosition, supervisorContact, effectiveFrom },
+      body:
+        options.length > 0
+          ? { companySupervisorId, effectiveFrom }
+          : { supervisorName, supervisorPosition, supervisorContact, effectiveFrom },
     });
     setPending(false);
     if (!res.ok) {
@@ -157,6 +171,7 @@ export function SupervisorChangeForm({ placementId }: { placementId: string }) {
       return;
     }
     toast.success("New supervisor saved; your adviser was told");
+    setPick("");
     setName("");
     setPosition("");
     setContact("");
@@ -167,37 +182,63 @@ export function SupervisorChangeForm({ placementId }: { placementId: string }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="sup-name">New supervisor&apos;s full name</Label>
-          <Input
-            id="sup-name"
-            required
-            minLength={2}
-            maxLength={200}
-            value={supervisorName}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="sup-position">Position (optional)</Label>
-          <Input
-            id="sup-position"
-            maxLength={200}
-            value={supervisorPosition}
-            onChange={(e) => setPosition(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="sup-contact">Email or phone</Label>
-          <Input
-            id="sup-contact"
-            required
-            minLength={3}
-            maxLength={200}
-            value={supervisorContact}
-            onChange={(e) => setContact(e.target.value)}
-          />
-        </div>
+        {options.length > 0 ? (
+          <div className="space-y-1">
+            <Label htmlFor="sup-pick">New supervisor</Label>
+            <select
+              id="sup-pick"
+              required
+              value={companySupervisorId}
+              onChange={(e) => setPick(e.target.value)}
+              className={cn(selectClassName, "w-full")}
+            >
+              <option value="">Choose…</option>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.department} · {o.name}
+                  {o.position ? `, ${o.position}` : ""}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              Not listed? Ask your adviser or coordinator to add them to this company.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-1">
+              <Label htmlFor="sup-name">New supervisor&apos;s full name</Label>
+              <Input
+                id="sup-name"
+                required
+                minLength={2}
+                maxLength={200}
+                value={supervisorName}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="sup-position">Position (optional)</Label>
+              <Input
+                id="sup-position"
+                maxLength={200}
+                value={supervisorPosition}
+                onChange={(e) => setPosition(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="sup-contact">Email or phone</Label>
+              <Input
+                id="sup-contact"
+                required
+                minLength={3}
+                maxLength={200}
+                value={supervisorContact}
+                onChange={(e) => setContact(e.target.value)}
+              />
+            </div>
+          </>
+        )}
         <div className="space-y-1">
           <Label htmlFor="sup-from">Supervisor from</Label>
           <Input

@@ -58,7 +58,8 @@ export function PlacementHistory({ placements }: { placements: Placements }) {
                 {p.supervisors.map((s) => (
                   <span key={s.id}>
                     {" "}
-                    → {s.supervisorName} (from {formatCalendarDate(s.effectiveFrom)})
+                    → {s.department ? `${s.department} · ` : ""}
+                    {s.supervisorName} (from {formatCalendarDate(s.effectiveFrom)})
                   </span>
                 ))}
               </p>
