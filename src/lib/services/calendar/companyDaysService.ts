@@ -32,7 +32,13 @@ export async function listCompanyDays(now: Date = new Date()) {
       date: { gte: new Date(now.getTime() - 30 * 86_400_000) },
     },
     orderBy: { date: "asc" },
-    select: { id: true, date: true, name: true, company: { select: { name: true } } },
+    select: {
+      id: true,
+      date: true,
+      name: true,
+      companyId: true,
+      company: { select: { name: true } },
+    },
   });
 }
 

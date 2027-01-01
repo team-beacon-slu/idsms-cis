@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { ClarityCoach } from "@/components/ai/clarity-coach";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarPlus, Check, Eye, Plus, Save, Send } from "lucide-react";
+import { AlertTriangle, CalendarPlus, Check, Eye, FileDown, Plus, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -42,8 +42,10 @@ import { RequestReviewActions } from "../leave-requests/request-review-actions";
 // writes the work accomplished and only explains a day that differs from the schedule.
 // Overtime, under time and absences are reported on that day with remarks (no separate
 // requests); the server records them (lib/services/attendance/reportedTimeRecords.ts).
-// "Save draft" PATCHes every changed day in order; "Submit" saves first, then POSTs
-// /api/weekly-reports/[id]/submit. Copy-paste checks (previous week, other days) block submit.
+// "Save draft" PATCHes every changed day in order. "Download Word file" saves the same way,
+// then downloads the WWR for the supervisor to sign; it never submits. "Turn in to adviser"
+// (only after the intern ticks that the signed copy is on Google Classroom) saves strictly,
+// then POSTs /api/weekly-reports/[id]/submit (Jay, 24 Dec). Copy-paste checks block turn-in.
 
 export interface DailyEntryRow {
   id: string;
@@ -863,6 +865,23 @@ export function WeeklyReportForm({
     window.open(res.body.previewUrl, "_blank", "noopener,noreferrer");
   }
 
+  // The Word file is built from what is saved, so finished days are saved first.
+  async function onDownloadWord() {
+    setIsPending(true);
+    const { ok, waiting } = await saveDirtyRows(false);
+    setIsPending(false);
+    if (!ok) return;
+    // The route answers as an attachment, so the browser saves it and stays on this page.
+    const link = document.createElement("a");
+    link.href = `/api/weekly-reports/${weeklyReportId}/docx`;
+    link.click();
+    if (waiting.length > 0) {
+      toast.info(`Downloading. Not in the file yet: ${waiting.join("; ")}.`, { duration: 8000 });
+    }
+    router.refresh();
+  }
+
+  const [classroomDone, setClassroomDone] = useState(false);
   async function onSubmit() {
     if (hasCopyPaste) {
       toast.error("Rewrite the flagged entries — copied accomplishments can't be submitted");
@@ -908,9 +927,9 @@ export function WeeklyReportForm({
       return;
     }
     clearDraft(weeklyReportId);
-    toast.success(`Report submitted · reference ${String(res.body.referenceCode)}`);
+    toast.success(`Turned in to your adviser · reference ${String(res.body.referenceCode)}`);
     router.refresh();
-    // Module 8: render the PDF (for supervisor signing) in the background. Failures are
+    // Module 8: keep a PDF of what was turned in, rendered in the background. Failures are
     // recorded server-side as FAILED and offered as "Regenerate PDF".
     void generatePdfInBackground(`/api/weekly-reports/${weeklyReportId}/pdf`, () =>
       router.refresh()
@@ -1135,7 +1154,7 @@ export function WeeklyReportForm({
             disabled={isPending}
             onChange={(e) => setFirstDay(e.target.value)}
             aria-describedby={`first-day-help-${weeklyReportId}`}
-            className="flex h-9 cursor-pointer rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed"
+            className={cn(selectClassName, "w-auto")}
           >
             {Array.from({ length: 7 }, (_, i) => toDateKey(addDays(weekStart, i))).map((key) => (
               <option key={key} value={key}>
@@ -1439,7 +1458,7 @@ export function WeeklyReportForm({
                           value={row.proofType}
                           disabled={isPending}
                           onChange={(e) => updateRow(entry.id, { proofType: e.target.value })}
-                          className="flex h-9 w-64 max-w-full cursor-pointer rounded-md border border-input bg-background px-2 text-sm disabled:cursor-not-allowed"
+                          className={cn(selectClassName, "w-64 max-w-full")}
                         >
                           <option value="">Choose...</option>
                           {Object.entries(PROOF_LABEL).map(([v, label]) => (
@@ -1645,17 +1664,44 @@ export function WeeklyReportForm({
           Preview
         </Button>
         <Button
-          onClick={onSubmit}
-          disabled={isPending || hasCopyPaste}
-          title={hasCopyPaste ? "Rewrite the flagged entries first" : undefined}
-          className="flex-1 cursor-pointer gap-1.5 disabled:cursor-not-allowed sm:flex-none"
+          variant="outline"
+          onClick={onDownloadWord}
+          disabled={isPending}
+          className="cursor-pointer gap-1.5 disabled:cursor-not-allowed"
         >
-          <Send className="size-3.5" aria-hidden="true" />
-          {isPending ? "Submitting..." : "Submit and generate PDF"}
+          <FileDown className="size-3.5" aria-hidden="true" />
+          Download Word file
         </Button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={classroomDone}
+              onChange={(e) => setClassroomDone(e.target.checked)}
+              className="size-4 cursor-pointer accent-primary"
+            />
+            I uploaded the signed copy to Google Classroom
+          </label>
+          <Button
+            onClick={onSubmit}
+            disabled={isPending || hasCopyPaste || !classroomDone}
+            title={
+              hasCopyPaste
+                ? "Rewrite the flagged entries first"
+                : !classroomDone
+                  ? "Tick the box once the signed copy is on Google Classroom"
+                  : undefined
+            }
+            className="flex-1 cursor-pointer gap-1.5 disabled:cursor-not-allowed sm:flex-none"
+          >
+            <Send className="size-3.5" aria-hidden="true" />
+            {isPending ? "Turning in..." : "Turn in to adviser"}
+          </Button>
+        </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Next: download the PDF, have your HTE supervisor sign it and upload it to Google Classroom.
+        1. Download the Word file and add any proof. 2. Have your HTE supervisor sign it and upload
+        it to Google Classroom. 3. Tick the box and turn it in here.
       </p>
     </div>
   );

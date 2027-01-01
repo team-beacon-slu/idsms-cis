@@ -570,3 +570,18 @@ describe("reviewChecklistItem", () => {
     });
   });
 });
+
+describe("isPartner (audit: an expired MOA is no partner)", () => {
+  const { isPartner } = jest.requireActual("@/lib/services/predeployment/checklistService");
+  const now = new Date("2027-01-01T08:00:00Z");
+  it("counts a signed MOA only until its end date", () => {
+    expect(isPartner({ moaRecords: [{ validTo: new Date("2027-01-01T00:00:00Z") }] }, now)).toBe(
+      true
+    );
+    expect(isPartner({ moaRecords: [{ validTo: new Date("2026-12-31T00:00:00Z") }] }, now)).toBe(
+      false
+    );
+    expect(isPartner({ moaRecords: [] }, now)).toBe(false);
+    expect(isPartner(null, now)).toBe(false);
+  });
+});

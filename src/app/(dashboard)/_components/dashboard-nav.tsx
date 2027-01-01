@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { signOut } from "next-auth/react";
 // Type-only: a value import would ship Prisma's browser bundle (~50 KB) with the sidebar.
 import type { Role } from "@prisma/client";
@@ -80,12 +81,20 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
     // costs a second render (and a full reload on a hard load).
     const own = (path: string) =>
       studentProfileId ? `/students/${studentProfileId}${path}` : path;
+    // Adviser note: sub-groups by task, with Attendance under Calendar.
     return [
-      home,
       {
-        label: "Every week",
+        label: "Reports",
         items: [
           { href: own("/weekly-reports"), label: "Weekly reports", icon: FileText },
+          { href: own("/monthly-reports"), label: "Monthly reports", icon: FileBarChart2 },
+          { href: own("/final-report"), label: "Final report", icon: BookOpenCheck },
+        ],
+      },
+      {
+        label: "Calendar & hours",
+        items: [
+          { href: "/calendar", label: "Calendar", icon: Calendar },
           { href: own("/attendance"), label: "Attendance", icon: Clock },
           { href: own("/leave-requests"), label: "Overtime & absences", icon: CalendarOff },
         ],
@@ -95,15 +104,13 @@ export function getNavGroups(role: Role, studentProfileId?: string): NavGroup[] 
         items: [
           { href: own("/checklist"), label: "Checklist", icon: ClipboardCheck },
           { href: own("/work-plan"), label: "Work plan", icon: NotebookText },
-          { href: own("/monthly-reports"), label: "Monthly reports", icon: FileBarChart2 },
-          { href: own("/final-report"), label: "Final report", icon: BookOpenCheck },
         ],
       },
       {
         ...REFERENCE,
-        items: REFERENCE.items.map((i) =>
-          i.href === "/companies" ? { ...i, label: "My company" } : i
-        ),
+        items: REFERENCE.items
+          .filter((i) => i.href !== "/calendar")
+          .map((i) => (i.href === "/companies" ? { ...i, label: "My company" } : i)),
       },
     ];
   }
@@ -290,6 +297,7 @@ export function DashboardNav({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [rail, setRail] = useState(initialCollapsed);
   const groups = getNavGroups(role, studentProfileId);
   const close = () => setMobileOpen(false);
@@ -314,7 +322,12 @@ export function DashboardNav({
         <NavLinks id="sidebar-nav" groups={groups} pathname={pathname} rail={rail} />
         <div className="flex flex-col gap-1 border-t border-sidebar-border p-3">
           <AccountMenu
-            identity={{ name, email, roleLabel: ROLE_LABEL[role], aiAssist }}
+            identity={{
+              name,
+              email,
+              roleLabel: ROLE_LABEL[role],
+              aiAssist: role === "STUDENT_INTERN" ? null : aiAssist,
+            }}
             rail={rail}
           />
           <button
@@ -348,6 +361,7 @@ export function DashboardNav({
         </Link>
         <button
           type="button"
+          ref={menuButton}
           onClick={() => setMobileOpen(true)}
           aria-label="Open navigation menu"
           aria-expanded={mobileOpen}
@@ -357,28 +371,34 @@ export function DashboardNav({
         </button>
       </header>
 
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-sidebar md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation"
-        >
-          <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-            <Brand compact />
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close navigation menu"
-              className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/75 hover:bg-sidebar-accent"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
-          </div>
-          <NavLinks groups={groups} pathname={pathname} onNavigate={close} />
-          <DrawerAccount name={name} role={role} pathname={pathname} onNavigate={close} />
-        </div>
-      )}
+      {/* Radix moves focus in, keeps it there, closes on Escape and returns focus to the
+          menu button: the home-made overlay did none of that (UX audit 24 Dec). */}
+      <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            // The menu button sits outside the dialog, so Radix can't find it on its own.
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              menuButton.current?.focus();
+            }}
+            className="fixed inset-0 z-50 flex flex-col bg-sidebar md:hidden"
+          >
+            <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
+            <div className="flex h-14 items-center border-b border-sidebar-border px-4">
+              <Brand compact />
+              <DialogPrimitive.Close
+                aria-label="Close navigation menu"
+                className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/75 hover:bg-sidebar-accent"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </DialogPrimitive.Close>
+            </div>
+            <NavLinks groups={groups} pathname={pathname} onNavigate={close} />
+            <DrawerAccount name={name} role={role} pathname={pathname} onNavigate={close} />
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
     </>
   );
 }

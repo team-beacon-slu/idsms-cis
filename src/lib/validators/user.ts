@@ -16,22 +16,45 @@ export const updateUserSchema = z.object({
   isActive: z.boolean(),
 });
 
+const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
 // One row of a bulk-import spreadsheet. The class group and semester the
 // import targets are chosen once in the upload form, not per row — a "class
 // list" is already scoped to a single class group/semester by definition.
-export const bulkImportRowSchema = z.object({
-  studentNumber: z.string().min(1, "Student number is required"),
-  email: emailSchema,
-  program: z.enum(Program),
-  // Ignored: required hours always come from the program setting (Settings), never the file,
-  // so an old or mistyped figure can't become a student's requirement. Kept so old files parse.
-  requiredHours: z.unknown().optional(),
-  // Efficiency item 30: optional section name ("BSIT 4A"); overrides the class group picked.
-  classGroup: z.preprocess(
-    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
-    z.string().trim().max(60).optional()
-  ),
-});
+// Only the email is required: a Google Classroom roster is names and emails.
+export const bulkImportRowSchema = z
+  .object({
+    fullName: z.preprocess(blankToUndefined, z.string().trim().max(150).optional()),
+    studentNumber: z.preprocess(blankToUndefined, z.string().trim().max(32).optional()),
+    email: emailSchema,
+    // Left out, the program is the class group's ("bsit" reads as BSIT).
+    program: z.preprocess(
+      (v) => (typeof v === "string" ? v.trim().toUpperCase() || undefined : v),
+      z.enum(Program, "Program must be BSIT, BSCS or BMMA").optional()
+    ),
+    // Ignored: required hours always come from the program setting (Settings), never the file,
+    // so an old or mistyped figure can't become a student's requirement. Kept so old files parse.
+    requiredHours: z.unknown().optional(),
+    // Efficiency item 30: optional section name ("BSIT 4A"); overrides the class group picked.
+    classGroup: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z.string().trim().max(60).optional()
+    ),
+  })
+  .transform((row, ctx) => {
+    // SLU addresses are the student number (2235169@slu.edu.ph).
+    const local = row.email.split("@")[0];
+    const studentNumber = row.studentNumber ?? (/^\d+$/.test(local) ? local : undefined);
+    if (!studentNumber) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["studentNumber"],
+        message: "Add a student number: this email isn't one",
+      });
+      return z.NEVER;
+    }
+    return { ...row, studentNumber };
+  });
 
 export const bulkImportRequestSchema = z.object({
   classGroupId: z.uuid(),

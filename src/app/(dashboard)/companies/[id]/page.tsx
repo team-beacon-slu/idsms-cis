@@ -9,10 +9,11 @@ import { requireUserPage } from "@/lib/auth/session";
 import {
   ALLOWED_MOA_TRANSITIONS,
   getCompany,
+  latestMoaRemarks,
   listMoaRecordsForCompany,
 } from "@/lib/services/predeployment/companyService";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status-badge";
 import { cn } from "@/lib/utils";
 import {
@@ -28,15 +29,18 @@ import { CompanyVerifyToggle } from "./company-verify-toggle";
 import { CompanyForeignToggle } from "./company-foreign-toggle";
 import { MoaStatusActions } from "./moa-status-actions";
 import { CompanyReplyForm } from "./company-reply-form";
+import { DayList } from "../../calendar/day-list";
+import { listCompanyDays } from "@/lib/services/calendar/companyDaysService";
 import {
   NoteRetractionButton,
-  RetractionForm,
+  PullOutForm,
   SupervisorChangeForm,
   VisitForm,
 } from "./placement-actions";
 import { PlacementHistory } from "../placement-history";
 import {
   listPlacementsForCompany,
+  PULL_OUT_ROLES,
   listPlacementsForStudent,
 } from "@/lib/services/predeployment/placementService";
 import { listVisits, VISITORS } from "@/lib/services/predeployment/visitService";
@@ -46,6 +50,8 @@ import {
   REPLY_EDITORS,
 } from "@/lib/services/predeployment/companyEvaluationService";
 import { displayName } from "@/lib/utils/displayName";
+import type { Metadata } from "next";
+import { BackLink } from "@/components/page-header";
 
 const STAFF_ROLES: Role[] = [Role.FACULTY_ADVISER, Role.DEPARTMENT_COORDINATOR, Role.SUPER_ADMIN];
 
@@ -103,6 +109,8 @@ function VerificationPill({ isVerified }: { isVerified: boolean }) {
   );
 }
 
+export const metadata: Metadata = { title: "Company" };
+
 export default async function CompanyDetailPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const user = await requireUserPage();
@@ -125,6 +133,8 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
   const [moaRecords, feedback] = isStaff
     ? await Promise.all([listMoaRecordsForCompany(params.id), getCompanyFeedback(params.id)])
     : [[], null];
+  const moaRemarks =
+    moaRecords.length > 0 ? await latestMoaRemarks(moaRecords.map((m) => m.id)) : new Map();
   const [placements, visits] = isStaff
     ? await Promise.all([listPlacementsForCompany(params.id), listVisits(params.id)])
     : [[], []];
@@ -134,12 +144,18 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
   // The intern sees their own current supervisor (after a change), not just the company's.
   const mySupervisor = myPlacement?.supervisors.at(-1);
   const canReply = REPLY_EDITORS.includes(user.role);
+  const canAddDays = user.role === Role.DEPARTMENT_COORDINATOR || user.role === Role.SUPER_ADMIN;
+  const canPullOut = PULL_OUT_ROLES.includes(user.role);
+  const companyDays = canAddDays
+    ? (await listCompanyDays()).filter((d) => d.companyId === company.id)
+    : [];
 
   return (
     <div className="space-y-6">
+      <BackLink href="/companies" label="Companies" />
       <Card>
         <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2">
+          <CardTitle as="div" className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight">{company.name}</h1>
             <VerificationPill isVerified={company.isVerified} />
             {company.isForeign && (
@@ -212,27 +228,46 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                     <TableHead>Valid from</TableHead>
                     <TableHead>Valid to</TableHead>
                     <TableHead>Programs</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {moaRecords.map((moa) => (
                     <TableRow key={moa.id}>
                       <TableCell>
-                        <StatusBadge status={moa.status} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={moa.status} />
+                          {/* shortcut: only Drive links are shown; an uploaded file (API only) needs a file route. */}
+                          {moa.documentUrl && (
+                            <a
+                              href={moa.documentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-primary underline"
+                            >
+                              MOA file
+                            </a>
+                          )}
+                        </div>
+                        {moaRemarks.get(moa.id) && (
+                          <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                            {moaRemarks.get(moa.id)}
+                          </p>
+                        )}
                       </TableCell>
                       <TableCell>{formatCalendarDate(new Date(moa.validFrom))}</TableCell>
                       <TableCell>{formatCalendarDate(new Date(moa.validTo))}</TableCell>
                       <TableCell>{moa.programsCovered.join(", ")}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
+                      <TableCell className="text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <MoaStatusActions
                             moaId={moa.id}
+                            current={moa.status}
                             nextStatuses={ALLOWED_MOA_TRANSITIONS[moa.status]}
                           />
                           <Link
                             href={`/companies/${company.id}/moa/new?renew=${moa.id}`}
-                            className="text-sm text-primary underline-offset-2 hover:underline"
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
                           >
                             Renew
                           </Link>
@@ -262,9 +297,9 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
           <CardHeader>
             <CardTitle>Change of supervisor</CardTitle>
             <p className="text-sm text-muted-foreground">
-              If someone else at this company now supervises you, record them here from the day
-              it changed. Your weekly reports from that day print the new supervisor; earlier
-              weeks keep the old one.
+              If someone else at this company now supervises you, record them here from the day it
+              changed. Your weekly reports from that day print the new supervisor; earlier weeks
+              keep the old one.
             </p>
           </CardHeader>
           <CardContent>
@@ -273,40 +308,35 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
         </Card>
       )}
 
-      {myPlacement && own && (
+      <PlacementHistory placements={myPlacements} />
+
+      {canAddDays && (
         <Card>
           <CardHeader>
-            <CardTitle>Pull-out or transfer to another company</CardTitle>
+            <CardTitle>Company days off</CardTitle>
             <p className="text-sm text-muted-foreground">
-              If you are pulled out or transferred (to another company or to the school), file a
-              notification of retraction with your last day here. Once SAMCIS notes it, add your
-              next company; your hours so far carry over. Tell your supervisor and adviser too.
+              An anniversary, a company holiday or a work suspension: a day off only for the interns
+              placed here. It shows on their calendar and weekly report.
             </p>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {myPlacement.retractionFiledAt ? (
-              <>
-                <p className="text-sm">
-                  Filed {formatCalendarDate(myPlacement.retractionFiledAt)}; last day{" "}
-                  {formatCalendarDate(myPlacement.retractionLastDay!)}. Waiting for SAMCIS to note
-                  it.
-                </p>
-                <a
-                  href={`/api/placements/${myPlacement.id}/notice`}
-                  download
-                  className="text-sm text-primary underline"
-                >
-                  Download the notice to have it signed
-                </a>
-              </>
-            ) : (
-              <RetractionForm studentProfileId={own.id} />
-            )}
+          <CardContent>
+            <DayList
+              id="company-day"
+              endpoint="/api/company-days"
+              companyId={company.id}
+              days={companyDays.map((d) => ({
+                id: d.id,
+                date: d.date.toISOString(),
+                name: d.name,
+              }))}
+              nameLabel="Reason"
+              placeholder="e.g. Company anniversary"
+              addedMessage="Day off added for this company's interns"
+              removedMessage="Day off removed"
+            />
           </CardContent>
         </Card>
       )}
-
-      <PlacementHistory placements={myPlacements} />
 
       {isStaff && (
         <Card>
@@ -343,7 +373,10 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
                             : "now"}
                         </span>
                       </span>
-                      {!p.endedOn && p.retractionFiledAt && (
+                      {canPullOut && !p.endedOn && !p.retractionFiledAt && (
+                        <PullOutForm studentProfileId={p.studentProfile.id} />
+                      )}
+                      {canPullOut && !p.endedOn && p.retractionFiledAt && (
                         <span className="flex items-center gap-2">
                           <a
                             href={`/api/placements/${p.id}/notice`}
@@ -360,7 +393,7 @@ export default async function CompanyDetailPage(props: { params: Promise<{ id: s
               )}
             </section>
             <section className="space-y-2">
-              <h2 className="text-sm font-semibold">Visits and supervisor check-ins</h2>
+              <h2 className="text-sm font-semibold">OJT Visitation</h2>
               {visits.length > 0 && (
                 <ul className="divide-y rounded-lg border text-sm">
                   {visits.map((v) => (

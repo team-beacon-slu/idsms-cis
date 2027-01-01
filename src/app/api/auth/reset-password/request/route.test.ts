@@ -5,13 +5,13 @@ jest.mock("@/lib/services/accounts/userService", () => ({
   requestPasswordReset: jest.fn(),
 }));
 jest.mock("@/lib/services/notifications/notificationEvents", () => ({
-  notifyPasswordReset: jest.fn(),
+  notifyPasswordResetRequested: jest.fn(),
 }));
 
 import { NextRequest } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { requestPasswordReset } from "@/lib/services/accounts/userService";
-import { notifyPasswordReset } from "@/lib/services/notifications/notificationEvents";
+import { notifyPasswordResetRequested } from "@/lib/services/notifications/notificationEvents";
 import { POST } from "@/app/api/auth/reset-password/request/route";
 
 const post = (body: unknown = { email: "student@slu.edu.ph" }) =>
@@ -21,7 +21,8 @@ const post = (body: unknown = { email: "student@slu.edu.ph" }) =>
   });
 const backgroundWork = () => (waitUntil as jest.Mock).mock.calls[0][0] as Promise<void>;
 const SAME_ANSWER = {
-  message: "If an account with that email exists, a reset link has been sent.",
+  message:
+    "If an account with that email exists, the Super admin has been asked to reset it. They will give you a temporary password.",
 };
 
 beforeEach(() => jest.clearAllMocks());
@@ -36,13 +37,13 @@ it("answers before the account lookup finishes, so timing can't reveal the accou
   expect(waitUntil).toHaveBeenCalledTimes(1);
 });
 
-it("emails the token in the background when the account exists", async () => {
-  (requestPasswordReset as jest.Mock).mockResolvedValue({ userId: "u-1", token: "tok" });
+it("tells the Super admins in the background when the account exists", async () => {
+  (requestPasswordReset as jest.Mock).mockResolvedValue({ userId: "u-1" });
 
   await POST(post());
   await backgroundWork();
 
-  expect(notifyPasswordReset).toHaveBeenCalledWith("u-1", "tok");
+  expect(notifyPasswordResetRequested).toHaveBeenCalledWith("u-1");
 });
 
 it("gives the same answer and sends nothing when no account exists", async () => {
@@ -52,7 +53,7 @@ it("gives the same answer and sends nothing when no account exists", async () =>
   await backgroundWork();
 
   await expect(res.json()).resolves.toEqual(SAME_ANSWER);
-  expect(notifyPasswordReset).not.toHaveBeenCalled();
+  expect(notifyPasswordResetRequested).not.toHaveBeenCalled();
 });
 
 it("logs a background failure instead of crashing", async () => {

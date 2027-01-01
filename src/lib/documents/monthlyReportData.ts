@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { MonthlyReportDocumentData } from "@/lib/documents/monthlyReportTemplate";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 
 // The month's Journal on Learning Experience: the intern's narrative and office.
 export async function loadMonthlyReportDocumentData(
@@ -14,7 +14,7 @@ export async function loadMonthlyReportDocumentData(
       periodLabel: true,
       studentProfileId: true,
       studentProfile: {
-        select: { fullName: true, office: true, user: { select: { email: true } } },
+        select: { fullName: true, office: true, user: { select: { email: true, fullName: true } } },
       },
     },
   });
@@ -35,7 +35,7 @@ export async function loadMonthlyReportDocumentData(
     referenceCode,
     generatedAt: new Date(),
     student: {
-      name: profile.fullName?.trim() || displayNameFromEmail(profile.user.email),
+      name: studentName(profile),
       office: profile.office,
     },
     narrative: journal?.narrative ?? "",

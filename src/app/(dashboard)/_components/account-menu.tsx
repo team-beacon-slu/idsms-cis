@@ -4,17 +4,25 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { ChevronsUpDown, FileText, LogOut, ShieldCheck, UserCog } from "lucide-react";
+import {
+  ChevronsUpDown,
+  FileText,
+  LogOut,
+  MessageSquare,
+  ShieldCheck,
+  UserCog,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/avatar";
 import { ThemeChoice } from "@/components/theme-toggle";
 import { AiAssistSwitch } from "@/components/ai/ai-assist-switch";
+import { FeedbackForm } from "./feedback-form";
 
 export interface AccountIdentity {
   name: string;
   email: string;
   roleLabel: string;
-  aiAssist: boolean;
+  aiAssist: boolean | null; // null: no AI for this role (interns), so no switch
 }
 
 const itemClass =
@@ -25,6 +33,7 @@ const itemClass =
 // menu: it holds links and a radio group, which keep their own keyboard behaviour.
 export function AccountMenu({ identity, rail }: { identity: AccountIdentity; rail: boolean }) {
   const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -33,6 +42,7 @@ export function AccountMenu({ identity, rail }: { identity: AccountIdentity; rai
   if (pathname !== lastPath) {
     setLastPath(pathname);
     setOpen(false);
+    setFeedback(false);
   }
 
   useEffect(() => {
@@ -107,7 +117,17 @@ export function AccountMenu({ identity, rail }: { identity: AccountIdentity; rai
             <p className="px-1.5 pb-1.5 text-xs text-muted-foreground">Theme</p>
             <ThemeChoice compact />
           </div>
-          <AiAssistSwitch initial={identity.aiAssist} compact />
+          {identity.aiAssist !== null && <AiAssistSwitch initial={identity.aiAssist} compact />}
+          <div className="border-t border-border pt-1">
+            {feedback ? (
+              <FeedbackForm onDone={() => setFeedback(false)} />
+            ) : (
+              <button type="button" className={itemClass} onClick={() => setFeedback(true)}>
+                <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
+                Send feedback
+              </button>
+            )}
+          </div>
           <div className="border-t border-border pt-1">
             <Link href="/privacy" className={itemClass}>
               <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type Day = { id: string; date: string; name: string };
@@ -20,6 +20,7 @@ export function DayList({
   addedMessage,
   removedMessage,
   companies,
+  companyId: fixedCompanyId,
 }: {
   id: string;
   endpoint: string;
@@ -29,6 +30,7 @@ export function DayList({
   addedMessage: string;
   removedMessage: string;
   companies?: Array<{ id: string; name: string }>;
+  companyId?: string; // on a company's own page: no picker, always that company
 }) {
   const router = useRouter();
   const [date, setDate] = useState("");
@@ -63,7 +65,11 @@ export function DayList({
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(companies ? { companyId, date, name } : { date, name }),
+        body: JSON.stringify(
+          fixedCompanyId || companies
+            ? { companyId: fixedCompanyId ?? companyId, date, name }
+            : { date, name }
+        ),
       },
       addedMessage
     );
@@ -91,7 +97,7 @@ export function DayList({
               required
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
-              className="flex h-10 w-full cursor-pointer rounded-lg border border-input bg-card px-3 text-sm"
+              className={selectClassName}
             >
               <option value="">Choose a company</option>
               {companies.map((c) => (

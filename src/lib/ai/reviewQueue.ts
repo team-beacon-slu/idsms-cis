@@ -76,7 +76,9 @@ export async function getReviewQueue(
       aiHints: true,
       similarityScore: true,
       studentProfileId: true,
-      studentProfile: { select: { fullName: true, studentNumber: true } },
+      studentProfile: {
+        select: { fullName: true, studentNumber: true, user: { select: { fullName: true } } },
+      },
       dailyEntries: { select: { id: true, accomplishments: true, toolsUsed: true } },
     },
   });

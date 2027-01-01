@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { sendJson } from "@/lib/utils/sendJson";
-import { UserCheck, UserX, LogOut, Unlock } from "lucide-react";
+import { UserCheck, UserX, LogOut, Unlock, KeyRound, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface UserRowActionsProps {
@@ -24,6 +24,7 @@ export function UserRowActions({
 }: UserRowActionsProps) {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
+  const [temporary, setTemporary] = useState<string | null>(null);
 
   async function toggleActive() {
     setIsPending(true);
@@ -51,6 +52,18 @@ export function UserRowActions({
     toast.success("User signed out of all sessions");
   }
 
+  // Adviser note: a forgotten password comes to the Super admin, who resets it here.
+  async function resetPassword() {
+    setIsPending(true);
+    const res = await sendJson(`/api/users/${userId}/reset-password`, { method: "POST" });
+    setIsPending(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    setTemporary(res.body.temporaryPassword as string);
+  }
+
   async function unlock() {
     setIsPending(true);
     const res = await sendJson(`/api/users/${userId}/unlock`, { method: "POST" });
@@ -64,7 +77,7 @@ export function UserRowActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       <Button
         size="sm"
         variant="outline"
@@ -90,6 +103,37 @@ export function UserRowActions({
           <LogOut className="size-3.5" aria-hidden="true" />
           Force sign-out
         </Button>
+      )}
+      {canSuperAdmin && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="cursor-pointer gap-1.5"
+          disabled={disabled || isPending}
+          onClick={resetPassword}
+        >
+          <KeyRound className="size-3.5" aria-hidden="true" />
+          Reset password
+        </Button>
+      )}
+      {temporary && (
+        <p role="status" className="flex w-full flex-wrap items-center justify-end gap-2 text-sm">
+          Temporary password:
+          <code className="rounded bg-muted px-1.5 py-0.5 font-mono">{temporary}</code>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="cursor-pointer gap-1.5"
+            onClick={() =>
+              navigator.clipboard
+                .writeText(temporary)
+                .then(() => toast.success("Copied. They change it when they sign in."))
+            }
+          >
+            <Copy className="size-3.5" aria-hidden="true" />
+            Copy
+          </Button>
+        </p>
       )}
       {canSuperAdmin && isLocked && (
         <Button

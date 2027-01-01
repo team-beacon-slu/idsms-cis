@@ -13,7 +13,11 @@ import { formatSchedule, parseScheduleConfig, scheduleCells } from "@/lib/utils/
 import { WeekTimetable } from "@/components/week-timetable";
 import { reportPeriodEnd } from "@/lib/utils/reportWeek";
 import { LongScheduleNotice } from "@/components/long-schedule-notice";
-import { getHolidayCalendarForStudent } from "@/lib/services/attendance/attendanceService";
+import {
+  computeProjectedCompletionDate,
+  getHolidayCalendarForStudent,
+  getHoursSummary,
+} from "@/lib/services/attendance/attendanceService";
 import {
   getConfirmedSubmission,
   getLatestSubmission,
@@ -42,6 +46,7 @@ import {
   CalendarClock,
   ChevronDown,
   ClipboardCheck,
+  FileDown,
   Hash,
   MessageSquareWarning,
 } from "lucide-react";
@@ -93,41 +98,55 @@ export default async function WeeklyReportsPage(props: {
   }
 
   // Independent reads, loaded together rather than one after another.
-  const [reports, documents, conduct, shift, holidayList, aiJobs, profile, workPlan, notesByDate] =
-    await Promise.all([
-      prisma.weeklyReport.findMany({
-        where: { studentProfileId: params.studentProfileId },
-        orderBy: { weekStart: "desc" },
-        include: { dailyEntries: { orderBy: { reportDate: "asc" } } },
-      }),
-      prisma.generatedDocument.findMany({
-        where: { studentProfileId: params.studentProfileId, documentType: "WEEKLY_REPORT" },
-        select: { periodLabel: true, status: true, referenceCode: true },
-      }),
-      // One query for all weeks; each week counts deductions dated on or before its end (as getConductDeductions does).
-      prisma.conductRecord.findMany({
-        where: { studentProfileId: params.studentProfileId, revokedAt: null },
-        select: { date: true, hoursDeducted: true },
-      }),
-      loadShift(params.studentProfileId),
-      getHolidayCalendarForStudent(params.studentProfileId),
-      jobsOnFor(user),
-      prisma.studentProfile.findUnique({
-        where: { id: params.studentProfileId },
-        select: {
-          internshipStartDate: true,
-          fullName: true,
-          user: { select: { email: true } },
-          renderedHours: true,
-          requiredHours: true,
-          semester: { select: { weekOneStart: true, archivedAt: true } },
-        },
-      }),
-      getLatestApprovedWorkPlanForStudent(params.studentProfileId),
-      // Reasons the intern gave on reported days (overtime, undertime, absences) and the
-      // adviser's decision on each, by date.
-      loadDayNotes(params.studentProfileId),
-    ]);
+  const [
+    reports,
+    documents,
+    conduct,
+    shift,
+    holidayList,
+    aiJobs,
+    profile,
+    workPlan,
+    notesByDate,
+    hours,
+    finish,
+  ] = await Promise.all([
+    prisma.weeklyReport.findMany({
+      where: { studentProfileId: params.studentProfileId },
+      orderBy: { weekStart: "desc" },
+      include: { dailyEntries: { orderBy: { reportDate: "asc" } } },
+    }),
+    prisma.generatedDocument.findMany({
+      where: { studentProfileId: params.studentProfileId, documentType: "WEEKLY_REPORT" },
+      select: { periodLabel: true, status: true, referenceCode: true },
+    }),
+    // One query for all weeks; each week counts deductions dated on or before its end (as getConductDeductions does).
+    prisma.conductRecord.findMany({
+      where: { studentProfileId: params.studentProfileId, revokedAt: null },
+      select: { date: true, hoursDeducted: true },
+    }),
+    loadShift(params.studentProfileId),
+    getHolidayCalendarForStudent(params.studentProfileId),
+    jobsOnFor(user),
+    prisma.studentProfile.findUnique({
+      where: { id: params.studentProfileId },
+      select: {
+        internshipStartDate: true,
+        fullName: true,
+        user: { select: { email: true } },
+        renderedHours: true,
+        requiredHours: true,
+        semester: { select: { weekOneStart: true, archivedAt: true } },
+      },
+    }),
+    getLatestApprovedWorkPlanForStudent(params.studentProfileId),
+    // Reasons the intern gave on reported days (overtime, undertime, absences) and the
+    // adviser's decision on each, by date.
+    loadDayNotes(params.studentProfileId),
+    // The hours line that replaced the intern's homepage (adviser note).
+    getHoursSummary(params.studentProfileId),
+    computeProjectedCompletionDate(params.studentProfileId),
+  ]);
   const schedule = parseScheduleConfig(workPlan?.scheduleConfig);
   const notesFor = (from: Date, to: Date) =>
     Object.fromEntries(
@@ -293,6 +312,16 @@ export default async function WeeklyReportsPage(props: {
                 canGenerate
               />
             )}
+            {confirmed && (
+              // Drafts have this in their form; a turned-in week keeps it here.
+              <a
+                href={`/api/weekly-reports/${report.id}/docx`}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+              >
+                <FileDown className="size-3.5" aria-hidden="true" />
+                Word file
+              </a>
+            )}
             {isOwner && awaitingReview && !isWeeklyReportLate(report.weekEnd) && (
               <WithdrawReport weeklyReportId={report.id} />
             )}
@@ -427,6 +456,17 @@ export default async function WeeklyReportsPage(props: {
           )
         }
       />
+      <p className="text-sm text-muted-foreground">
+        <Link
+          href={`/students/${params.studentProfileId}/attendance`}
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          {formatHrsMins(hours.confirmedHours)} of {hours.requiredHours} hrs confirmed
+        </Link>
+        {hours.pendingHours > 0 && ` · ${formatHrsMins(hours.pendingHours)} awaiting review`}
+        {finish &&
+          ` · projected finish ${finish.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" })}`}
+      </p>
       {isOwner && reports.length === 0 && (
         <details className="rounded-lg border bg-card px-4 py-3 text-sm">
           <summary className="cursor-pointer font-medium">How signing works</summary>

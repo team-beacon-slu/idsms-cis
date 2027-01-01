@@ -39,7 +39,7 @@ export interface TimeReportDocumentData {
   generatedAt: Date;
 }
 
-const PROOF: Record<string, string> = {
+export const PROOF: Record<string, string> = {
   MEDICAL_CERTIFICATE: "Medical certificate",
   PROOF_OF_LEAVE: "Proof of leave",
   WRITTEN_NOTICE: "Written notice",
@@ -55,6 +55,14 @@ const shortDate = (d: Date) =>
 
 function remarks(r: { reason: string | null; pending?: boolean }) {
   return escapeHtml(r.pending ? `${r.reason ?? ""} (pending adviser approval)` : r.reason);
+}
+
+// The "Type" column of an absence row (shared with the Word file).
+export function absenceType(a: AbsenceRow): string {
+  if (a.reason?.startsWith("No duty: ")) return "No duty";
+  if (a.kind === "ANTICIPATED") return "Leave (filed ahead)";
+  if (a.kind === "EMERGENCY") return "Emergency leave";
+  return "Absent (no leave filed)";
 }
 
 // One SLU section: "Report on Overtime Hours" / "Report on UNDER TIME Hours" (WWR & JLE
@@ -102,7 +110,7 @@ export function renderTimeReportSection(data: TimeReportDocumentData): string {
         (a) => `
       <tr>
         <td>${days(a)}${a.startTime ? `<br />${timeRange(a.startTime, a.endTime)}` : ""}</td>
-        <td>${a.reason?.startsWith("No duty: ") ? "No duty" : a.kind === "ANTICIPATED" ? "Leave (filed ahead)" : a.kind === "EMERGENCY" ? "Emergency leave" : "Absent (no leave filed)"}</td>
+        <td>${absenceType(a)}</td>
         <td class="text">${remarks(a)}</td>
         <td>${escapeHtml(a.proof ? (PROOF[a.proof] ?? a.proof) : null)}</td>
       </tr>`
@@ -132,7 +140,7 @@ export function renderTimeReportSection(data: TimeReportDocumentData): string {
   </section>`;
 }
 
-const TITLE: Record<TimeReportKind, string> = {
+export const TITLE: Record<TimeReportKind, string> = {
   OT: "Report on Overtime Hours",
   UT: "Report on UNDER TIME Hours",
   ABSENCE: "Report on Absences",

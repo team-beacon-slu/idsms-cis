@@ -9,11 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendJson } from "@/lib/utils/sendJson";
 
-const SELECT =
-  "flex h-9 w-full cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm";
-
-// The intern's notification of retraction (SLU guidelines IV.1.e): their last day and why.
-export function RetractionForm({ studentProfileId }: { studentProfileId: string }) {
+// The coordinator or Super admin pulls an intern out: their last day and why (adviser note).
+export function PullOutForm({ studentProfileId }: { studentProfileId: string }) {
   const router = useRouter();
   const [lastDay, setLastDay] = useState("");
   const [reason, setReason] = useState("");
@@ -31,45 +28,48 @@ export function RetractionForm({ studentProfileId }: { studentProfileId: string 
       toast.error(res.error);
       return;
     }
-    toast.success("Notification of retraction sent to SAMCIS");
+    toast.success("Intern pulled out; their hours so far carry over");
     router.refresh();
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
-        <div className="space-y-1">
-          <Label htmlFor="retraction-day">Last day at this company</Label>
-          <Input
-            id="retraction-day"
-            type="date"
-            required
-            value={lastDay}
-            onChange={(e) => setLastDay(e.target.value)}
-          />
+    <details className="w-full">
+      <summary className="cursor-pointer text-sm font-medium text-primary">Pull out</summary>
+      <form onSubmit={submit} className="mt-2 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+          <div className="space-y-1">
+            <Label htmlFor={`retraction-day-${studentProfileId}`}>Last day at this company</Label>
+            <Input
+              id={`retraction-day-${studentProfileId}`}
+              type="date"
+              required
+              value={lastDay}
+              onChange={(e) => setLastDay(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`retraction-reason-${studentProfileId}`}>Reason</Label>
+            <Textarea
+              id={`retraction-reason-${studentProfileId}`}
+              rows={2}
+              required
+              minLength={10}
+              maxLength={2000}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="retraction-reason">Reason</Label>
-          <Textarea
-            id="retraction-reason"
-            rows={2}
-            required
-            minLength={10}
-            maxLength={2000}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </div>
-      </div>
-      <Button
-        type="submit"
-        variant="outline"
-        disabled={pending}
-        className="cursor-pointer disabled:cursor-not-allowed"
-      >
-        {pending ? "Sending..." : "File notification of retraction"}
-      </Button>
-    </form>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={pending}
+          className="cursor-pointer disabled:cursor-not-allowed"
+        >
+          {pending ? "Saving..." : "Pull out"}
+        </Button>
+      </form>
+    </details>
   );
 }
 
@@ -96,8 +96,6 @@ export function NoteRetractionButton({ placementId }: { placementId: string }) {
 
 export function VisitForm({ companyId }: { companyId: string }) {
   const router = useRouter();
-  const [visitedOn, setVisitedOn] = useState("");
-  const [mode, setMode] = useState("ON_SITE");
   const [notes, setNotes] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -106,58 +104,32 @@ export function VisitForm({ companyId }: { companyId: string }) {
     setPending(true);
     const res = await sendJson(`/api/companies/${companyId}/visits`, {
       method: "POST",
-      body: { visitedOn, mode, notes },
+      body: { notes }, // a check-in: the server stores today, on site
     });
     setPending(false);
     if (!res.ok) {
       toast.error(res.error);
       return;
     }
-    toast.success("Visit or check-in recorded");
-    setVisitedOn("");
+    toast.success("OJT visitation saved for today");
     setNotes("");
     router.refresh();
   }
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-[12rem_10rem_1fr]">
-        <div className="space-y-1">
-          <Label htmlFor="visit-day">Date</Label>
-          <Input
-            id="visit-day"
-            type="date"
-            required
-            value={visitedOn}
-            onChange={(e) => setVisitedOn(e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="visit-mode">How</Label>
-          <select
-            id="visit-mode"
-            className={SELECT}
-            value={mode}
-            onChange={(e) => setMode(e.target.value)}
-          >
-            <option value="ON_SITE">Visit on site</option>
-            <option value="ONLINE">Online meeting</option>
-            <option value="CALL">Phone call</option>
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="visit-notes">Notes (optional)</Label>
-          <Input
-            id="visit-notes"
-            maxLength={4000}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Who you met, what was discussed"
-          />
-        </div>
+      <div className="space-y-1">
+        <Label htmlFor="visit-notes">OJT Visitation Information (optional)</Label>
+        <Input
+          id="visit-notes"
+          maxLength={4000}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Who you met, what was discussed"
+        />
       </div>
       <Button type="submit" size="sm" disabled={pending} className="cursor-pointer">
-        {pending ? "Saving..." : "Record visit"}
+        {pending ? "Saving..." : "Save"}
       </Button>
     </form>
   );

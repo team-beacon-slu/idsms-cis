@@ -45,6 +45,16 @@ function Hint({
   );
 }
 
+export const hasAiHints = (view: AdvisoryView) =>
+  Boolean(
+    view.pending ||
+    view.similar ||
+    view.tone ||
+    view.summary.length ||
+    view.coverage ||
+    view.addressedToAi.length
+  );
+
 // The adviser's AI hints for one weekly report (ai-assist-plan §6). Each points to what the
 // intern wrote and can be rated; none decides anything.
 export function AiHints({
@@ -58,21 +68,17 @@ export function AiHints({
   trackRecords?: Partial<Record<string, TrackRecord>>;
   texts: Record<string, string>; // entry id -> what the intern wrote (incl. the earlier day)
 }) {
-  const any =
-    view.pending ||
-    view.similar ||
-    view.tone ||
-    view.summary.length ||
-    view.coverage ||
-    view.addressedToAi.length;
-  if (!any) return null;
+  if (!hasAiHints(view)) return null;
   return (
     <section aria-labelledby="ai-hints" className="space-y-3">
-      <h2 id="ai-hints" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+      <h2
+        id="ai-hints"
+        className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground"
+      >
         <Sparkles className="size-4 text-brand-700" aria-hidden="true" />
-        AI assist
-        <span className="font-normal text-muted-foreground">
-          · hints for your review, never a decision
+        AI notes
+        <span className="basis-full text-xs font-normal text-muted-foreground">
+          Hints for your review, never a decision
         </span>
       </h2>
 

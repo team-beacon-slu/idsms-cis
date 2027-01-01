@@ -244,6 +244,34 @@ describe("updateMoaRecordStatus", () => {
     expect(prismaMock.moaRecord.update).not.toHaveBeenCalled();
   });
 
+  it("sends it back to the company from SLU review, with the remarks on the change", async () => {
+    prismaMock.moaRecord.findUniqueOrThrow.mockResolvedValue({
+      id: "moa-1",
+      status: MoaStatus.FOR_UNIVERSITY_REVIEW,
+    } as never);
+    prismaMock.moaRecord.update.mockResolvedValue({ id: "moa-1" } as never);
+
+    await updateMoaRecordStatus(
+      "moa-1",
+      MoaStatus.FOR_HTE_REVIEW,
+      "coord-1",
+      null,
+      "Clause 4 needs the HTE's seal"
+    );
+
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          detail: {
+            from: MoaStatus.FOR_UNIVERSITY_REVIEW,
+            to: MoaStatus.FOR_HTE_REVIEW,
+            remarks: "Clause 4 needs the HTE's seal",
+          },
+        }),
+      })
+    );
+  });
+
   it("rejects any transition out of the terminal ARCHIVED state", async () => {
     prismaMock.moaRecord.findUniqueOrThrow.mockResolvedValue({
       id: "moa-1",
@@ -356,14 +384,14 @@ describe("company duplicates (FR-MOA-02)", () => {
     );
   });
 
-  it("won't move a placed intern to another company before a noted retraction", async () => {
+  it("won't move a placed intern to another company until the coordinator pulls them out", async () => {
     prismaMock.company.findUnique.mockResolvedValue({ deletedAt: null } as never);
     prismaMock.studentProfile.findUniqueOrThrow.mockResolvedValue({ id: "profile-1" } as never);
     prismaMock.companyPlacement.findFirst.mockResolvedValue({
       id: "pl-1",
       companyId: "c0",
     } as never);
-    await expect(joinCompany("c1", undefined, "student-1")).rejects.toThrow(/retraction/);
+    await expect(joinCompany("c1", undefined, "student-1")).rejects.toThrow(/pull you out/);
     expect(prismaMock.studentProfile.update).not.toHaveBeenCalled();
   });
 

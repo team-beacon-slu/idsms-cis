@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -100,12 +100,19 @@ export default async function UsersPage(props: {
         title="Users"
         description="Accounts, roles and access across the cluster."
         actions={
-          <Button asChild className="cursor-pointer">
-            <Link href="/users/import" className="gap-2">
-              <Upload className="size-4" aria-hidden="true" />
-              Bulk import students
-            </Link>
-          </Button>
+          <>
+            {isSuperAdmin && (
+              <Button asChild variant="outline">
+                <Link href="#new-staff">Add staff</Link>
+              </Button>
+            )}
+            <Button asChild>
+              <Link href="/users/import">
+                <Upload aria-hidden="true" />
+                Add students
+              </Link>
+            </Button>
+          </>
         }
       />
 
@@ -133,7 +140,7 @@ export default async function UsersPage(props: {
               id="user-role"
               name="role"
               defaultValue={role ?? ""}
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm sm:w-56"
+              className={cn(selectClassName, "sm:w-56")}
             >
               <option value="">All roles</option>
               {ROLE_OPTIONS.map((o) => (
@@ -159,16 +166,26 @@ export default async function UsersPage(props: {
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell>
-                    <span className="block font-medium text-foreground">
-                      {user.name || user.email}
-                    </span>
+                    {/* Adviser note: a student's name opens their record. */}
+                    {user.studentProfileId ? (
+                      <Link
+                        href={`/students/${user.studentProfileId}/weekly-reports`}
+                        className="block font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+                      >
+                        {user.name || user.email}
+                      </Link>
+                    ) : (
+                      <span className="block font-medium text-foreground">
+                        {user.name || user.email}
+                      </span>
+                    )}
                     <span className="block text-xs text-muted-foreground">
                       {user.name ? user.email : null}
                       {user.studentNumber ? `${user.name ? " · " : ""}${user.studentNumber}` : null}
@@ -183,7 +200,7 @@ export default async function UsersPage(props: {
                       active={user.isActive}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right">
                     <UserRowActions
                       userId={user.id}
                       isActive={user.isActive}
@@ -224,12 +241,15 @@ export default async function UsersPage(props: {
       </section>
 
       {isSuperAdmin && (
-        <Card>
+        <Card id="new-staff" className="scroll-mt-6">
           <CardHeader>
             <CardTitle>New staff account</CardTitle>
             <CardDescription>
-              Faculty advisers, coordinators and admins. Students are added by importing the class
-              list.
+              Faculty advisers, coordinators and admins. Students are added with{" "}
+              <Link href="/users/import" className="font-medium text-foreground underline">
+                Add students
+              </Link>
+              .
             </CardDescription>
           </CardHeader>
           <CardContent>

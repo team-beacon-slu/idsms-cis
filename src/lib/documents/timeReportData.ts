@@ -8,7 +8,7 @@ import type {
   TimeReportKind,
   TimeRow,
 } from "@/lib/documents/timeReportTemplate";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { toDateKey } from "@/lib/utils/reportDeadline";
 
 const TYPE = {
@@ -30,7 +30,7 @@ export async function loadTimeReportData(
       where: { id: studentProfileId },
       select: {
         fullName: true,
-        user: { select: { email: true } },
+        user: { select: { email: true, fullName: true } },
         company: { select: { name: true, supervisorName: true } },
       },
     }),
@@ -145,7 +145,7 @@ export async function loadTimeReportData(
 
   return {
     kind,
-    student: { name: profile.fullName?.trim() || displayNameFromEmail(profile.user.email) },
+    student: { name: studentName(profile) },
     // A week's report prints that week's host and supervisor (see weeklyReportData).
     company:
       (report && (await hostForWeek(studentProfileId, report.weekStart, report.weekEnd))) ||

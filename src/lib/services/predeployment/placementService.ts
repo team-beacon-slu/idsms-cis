@@ -16,12 +16,11 @@ export class PlacementStateError extends Error {}
 const notify: typeof import("@/lib/services/notifications/notify").notify = async (input) =>
   (await import("@/lib/services/notifications/notify")).notify(input);
 
-// Who may note a retraction for SAMCIS.
-export const RETRACTION_NOTERS: Role[] = [
-  Role.FACULTY_ADVISER,
-  Role.DEPARTMENT_COORDINATOR,
-  Role.SUPER_ADMIN,
-];
+// Who may pull an intern out (adviser note: not the faculty adviser). The same roles note a
+// retraction an intern filed before interns stopped filing them.
+export const PULL_OUT_ROLES: Role[] = [Role.DEPARTMENT_COORDINATOR, Role.SUPER_ADMIN];
+const RETRACTION_NOTERS = PULL_OUT_ROLES;
+const SUPERVISOR_RECORDERS: Role[] = [Role.STUDENT_INTERN, Role.FACULTY_ADVISER, ...PULL_OUT_ROLES];
 
 const today = () => new Date(new Date().toISOString().slice(0, 10));
 
@@ -39,7 +38,7 @@ export async function placeIntern(
   });
   if (open && open.companyId !== companyId) {
     throw new PlacementStateError(
-      "You are still placed at another company. File a notification of retraction there first; once SAMCIS notes it, you can join a new company."
+      "You are still placed at another company. Ask your internship coordinator to pull you out there first; your hours so far carry over."
     );
   }
   if (open) {
@@ -57,36 +56,60 @@ export async function placeIntern(
 
 export const retractionSchema = z.object({
   lastDay: z.iso.date().transform((d) => new Date(`${d}T00:00:00.000Z`)),
-  reason: z.string().trim().min(10, "Say why you are stopping (at least 10 characters)").max(2000),
+  reason: z
+    .string()
+    .trim()
+    .min(10, "Say why the intern is pulled out (at least 10 characters)")
+    .max(2000),
 });
 
-// The intern's notification of retraction for their current company.
-export async function fileRetraction(
+// Adviser note (Dec 2026): a pull-out is decided by the coordinator or the Super admin (the
+// Dept Head), with the reason kept on the placement. It ends the placement at once; interns
+// no longer file a request that only lands in staff email.
+export async function pullOut(
   studentProfileId: string,
   input: unknown,
   actingUser: ActingUser,
   ip?: string | null
 ) {
-  if (actingUser.role !== Role.STUDENT_INTERN) throw new ForbiddenError();
+  if (!PULL_OUT_ROLES.includes(actingUser.role)) throw new ForbiddenError();
   await assertCanAccessStudent(actingUser, studentProfileId);
   const { lastDay, reason } = retractionSchema.parse(input);
   const open = await prisma.companyPlacement.findFirst({
     where: { studentProfileId, endedOn: null },
-    select: { id: true, startedOn: true, company: { select: { name: true } } },
+    select: {
+      id: true,
+      startedOn: true,
+      company: { select: { name: true } },
+      studentProfile: { select: { userId: true } },
+    },
   });
-  if (!open) throw new PlacementStateError("You have no current host company to stop at");
+  if (!open) throw new PlacementStateError("This intern has no current host company");
   if (lastDay < open.startedOn) {
-    throw new PlacementStateError("Your last day can't be before you started at this company");
+    throw new PlacementStateError("The last day can't be before the intern started here");
   }
+  const now = new Date();
   await prisma.$transaction(async (tx) => {
     await tx.companyPlacement.update({
       where: { id: open.id },
-      data: { retractionLastDay: lastDay, retractionReason: reason, retractionFiledAt: new Date() },
+      data: {
+        retractionLastDay: lastDay,
+        retractionReason: reason,
+        retractionFiledAt: now,
+        retractionNotedAt: now,
+        retractionNotedById: actingUser.id,
+        endedOn: lastDay,
+        endReason: "RETRACTED",
+      },
+    });
+    await tx.studentProfile.update({
+      where: { id: studentProfileId },
+      data: { companyId: null, positionTitle: null },
     });
     await logEvent(
       {
         userId: actingUser.id,
-        action: "RETRACTION_FILED",
+        action: "INTERN_PULLED_OUT",
         entityType: "CompanyPlacement",
         entityId: open.id,
         ipAddress: ip,
@@ -94,23 +117,22 @@ export async function fileRetraction(
       tx
     );
   });
-  await notifyStaff(studentProfileId, open.company.name);
+  await notify({
+    userIds: [open.studentProfile.userId],
+    trigger: "RETRACTION_NOTED",
+    title: "Pulled out of your host company",
+    body: `SAMCIS ended your placement at ${open.company.name}. Your hours so far carry over; join your next host company once it is arranged.`,
+    link: "/companies/new",
+    email: true,
+  }).catch((error) => console.error("Pull-out notice failed", error));
   return { id: open.id };
 }
 
-async function notifyStaff(studentProfileId: string, companyName: string) {
-  await notifyStaffOf(
-    studentProfileId,
-    "RETRACTION_FILED",
-    "Notification of retraction",
-    `An intern filed a notification of retraction at ${companyName}. Note it to end the placement.`
-  );
-}
-
-// The intern's advisers and the coordinators, told by in-app notice and email.
+// The intern's advisers and the coordinators, told in the app only (adviser note: nothing
+// an intern sends should end up as staff email).
 async function notifyStaffOf(
   studentProfileId: string,
-  trigger: "RETRACTION_FILED" | "SUPERVISOR_CHANGED",
+  trigger: "SUPERVISOR_CHANGED",
   title: string,
   body: string
 ) {
@@ -135,7 +157,7 @@ async function notifyStaffOf(
     title,
     body,
     link: `/students/${studentProfileId}/checklist`,
-    email: true,
+    email: false,
   }).catch((error) => console.error("Staff notice failed:", title, error));
 }
 
@@ -224,9 +246,8 @@ export async function changeSupervisor(
   actingUser: ActingUser,
   ip?: string | null
 ) {
-  if (actingUser.role !== Role.STUDENT_INTERN && !RETRACTION_NOTERS.includes(actingUser.role)) {
-    throw new ForbiddenError();
-  }
+  // The intern, or staff who can see them (advisers included), may record it.
+  if (!SUPERVISOR_RECORDERS.includes(actingUser.role)) throw new ForbiddenError();
   const data = supervisorChangeSchema.parse(input);
   const placement = await prisma.companyPlacement.findUnique({
     where: { id: placementId },
@@ -235,7 +256,9 @@ export async function changeSupervisor(
   if (!placement) throw new PlacementStateError("That placement no longer exists");
   await assertCanAccessStudent(actingUser, placement.studentProfileId);
   if (placement.endedOn) {
-    throw new PlacementStateError("This placement has ended; record the change at your current company");
+    throw new PlacementStateError(
+      "This placement has ended; record the change at your current company"
+    );
   }
   if (data.effectiveFrom < placement.startedOn) {
     throw new PlacementStateError("The change can't be before you started at this company");
@@ -327,6 +350,7 @@ export async function listPlacementsForCompany(companyId: string) {
           fullName: true,
           studentNumber: true,
           semester: { select: { name: true } },
+          user: { select: { fullName: true } },
         },
       },
     },

@@ -12,8 +12,15 @@ export const VISITORS: Role[] = [
   Role.SUPER_ADMIN,
 ];
 
+// Adviser note: an OJT visitation is a check-in, logged on the day; no date to pick.
+const manilaToday = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+
 export const visitSchema = z.object({
-  visitedOn: z.iso.date().transform((d) => new Date(`${d}T00:00:00.000Z`)),
+  visitedOn: z.iso
+    .date()
+    .optional()
+    .transform((d) => new Date(`${d ?? manilaToday()}T00:00:00.000Z`)),
   // Q13: supervisor check-ins go in this log too, by how they happened.
   mode: z.enum(["ON_SITE", "ONLINE", "CALL"]).default("ON_SITE"),
   notes: z.string().trim().max(4000).optional(),

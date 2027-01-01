@@ -1,6 +1,8 @@
 import { Program } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import type { ComplianceStatus } from "@/lib/services/dashboards/complianceService";
+import { selectClassName } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export const STATUS_OPTIONS: Array<{ value: ComplianceStatus; label: string }> = [
   { value: "NOT_DEPLOYED", label: "Not deployed" },
@@ -9,8 +11,7 @@ export const STATUS_OPTIONS: Array<{ value: ComplianceStatus; label: string }> =
   { value: "COMPLETED", label: "Completed" },
 ];
 
-const selectClass =
-  "h-9 max-w-full min-w-40 cursor-pointer rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+const selectClass = cn(selectClassName, "w-auto max-w-full min-w-40");
 
 export interface SemesterOption {
   id: string;
@@ -27,11 +28,15 @@ export function ComplianceFilters({
   semesterId,
   program,
   status,
+  classes,
+  classGroupId,
 }: {
   semesters: SemesterOption[];
   semesterId: string | undefined;
   program: Program | undefined;
   status: ComplianceStatus | undefined;
+  classes: Array<{ id: string; name: string }>;
+  classGroupId: string | undefined;
 }) {
   return (
     <form
@@ -73,6 +78,24 @@ export function ComplianceFilters({
           {Object.values(Program).map((p) => (
             <option key={p} value={p}>
               {p}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex max-w-full min-w-0 flex-col gap-1">
+        <label htmlFor="filter-class" className="text-xs font-medium text-muted-foreground">
+          Class
+        </label>
+        <select
+          id="filter-class"
+          name="classGroupId"
+          defaultValue={classGroupId ?? ""}
+          className={selectClass}
+        >
+          <option value="">All classes</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
             </option>
           ))}
         </select>

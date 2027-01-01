@@ -6,7 +6,7 @@ import {
   getConfirmedSubmission,
 } from "@/lib/services/reports/weeklyReportService";
 import { entryCreditedHours } from "@/lib/utils/creditedHours";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { getWeeklyReportDueDate, getWeekStartMonday, toDateKey } from "@/lib/utils/reportDeadline";
 import type { WeeklyReportDocumentData } from "@/lib/documents/weeklyReportTemplate";
 import { loadTimeReportData } from "@/lib/documents/timeReportData";
@@ -73,7 +73,7 @@ export async function loadWeeklyReportDocumentData(
           positionTitle: true,
           requiredHours: true,
           fullName: true,
-          user: { select: { email: true } },
+          user: { select: { email: true, fullName: true } },
           company: { select: { name: true, supervisorName: true } },
           internshipStartDate: true,
         },
@@ -121,7 +121,7 @@ export async function loadWeeklyReportDocumentData(
     firstDay: profile.internshipStartDate,
     timeReports,
     student: {
-      name: profile.fullName?.trim() || displayNameFromEmail(profile.user.email),
+      name: studentName(profile),
       email: profile.user.email,
       studentNumber: profile.studentNumber,
       program: profile.program,

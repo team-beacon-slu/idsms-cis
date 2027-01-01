@@ -269,27 +269,16 @@ export function WorkPlanSubmitForm({
                   </Button>
                 )}
               </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-period-${i}`}>Period</Label>
-                  <Input
-                    id={`wp-period-${i}`}
-                    value={r.period}
-                    maxLength={100}
-                    placeholder="June 10 – June 14, 2026"
-                    onChange={(e) => set(i, "period", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-area-${i}`}>Area/Topic</Label>
-                  <Input
-                    id={`wp-area-${i}`}
-                    value={r.area}
-                    maxLength={150}
-                    placeholder="Planning phase"
-                    onChange={(e) => set(i, "area", e.target.value)}
-                  />
-                </div>
+              {/* Adviser note: no Period or Expected output; values from an import stay in the row. */}
+              <div className="space-y-1">
+                <Label htmlFor={`wp-area-${i}`}>Area/Topic</Label>
+                <Input
+                  id={`wp-area-${i}`}
+                  value={r.area}
+                  maxLength={150}
+                  placeholder="Planning phase"
+                  onChange={(e) => set(i, "area", e.target.value)}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`wp-tasks-${i}`}>Specific tasks (one per line)</Label>
@@ -302,29 +291,17 @@ export function WorkPlanSubmitForm({
                   onChange={(e) => set(i, "description", e.target.value)}
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-output-${i}`}>Expected output</Label>
-                  <Input
-                    id={`wp-output-${i}`}
-                    value={r.output}
-                    maxLength={500}
-                    placeholder="Project plan of the web-based system"
-                    onChange={(e) => set(i, "output", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor={`wp-hours-${i}`}>No. of hours</Label>
-                  <Input
-                    id={`wp-hours-${i}`}
-                    type="number"
-                    min={0}
-                    max={1000}
-                    step={0.5}
-                    value={r.hours}
-                    onChange={(e) => set(i, "hours", e.target.value)}
-                  />
-                </div>
+              <div className="space-y-1 sm:w-36">
+                <Label htmlFor={`wp-hours-${i}`}>No. of hours</Label>
+                <Input
+                  id={`wp-hours-${i}`}
+                  type="number"
+                  min={0}
+                  max={1000}
+                  step={0.5}
+                  value={r.hours}
+                  onChange={(e) => set(i, "hours", e.target.value)}
+                />
               </div>
             </fieldset>
           ))}
@@ -333,12 +310,7 @@ export function WorkPlanSubmitForm({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() =>
-                setRows((rs) => [
-                  ...rs,
-                  { ...blank(), period: nextPeriod(rs.at(-1)?.period ?? "") },
-                ])
-              }
+              onClick={() => setRows((rs) => [...rs, blank()])}
               className="cursor-pointer gap-1.5"
             >
               <Plus className="size-3.5" aria-hidden="true" />

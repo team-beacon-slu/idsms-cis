@@ -3,6 +3,7 @@ import { Program, Role } from "@prisma/client";
 import { z } from "zod";
 import { requireRole, requireUserApi } from "@/lib/auth/session";
 import {
+  filterRows,
   getComplianceRows,
   resolveComplianceScope,
   COMPLIANCE_COLUMNS,
@@ -17,6 +18,7 @@ const querySchema = z.object({
   semesterId: z.string().uuid().optional(),
   program: z.nativeEnum(Program).optional(),
   status: z.enum(["NOT_DEPLOYED", "NEEDS_ATTENTION", "ON_TRACK", "COMPLETED"]).optional(),
+  classGroupId: z.string().uuid().optional(),
 });
 
 // FR-DB-03 / FR-DB-04 / FR-DB-08: compliance spreadsheet. Faculty always get
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
     }
 
     const rows = await getComplianceRows(scope);
-    const filtered = query.status ? rows.filter((r) => r.status === query.status) : rows;
+    const filtered = filterRows(rows, query);
     const sheet = toSheetRows(filtered.map(toComplianceSheetRow), COMPLIANCE_COLUMNS);
     return xlsxResponse(buildWorkbook([{ name: "Compliance", rows: sheet }]), "compliance");
   } catch (error) {

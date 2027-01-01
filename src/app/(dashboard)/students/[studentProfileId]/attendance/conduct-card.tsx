@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { sendJson } from "@/lib/utils/sendJson";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, selectClassName } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatHrsMins } from "@/lib/utils/timeMath";
 
 // Workstream L2 — conduct records, automatic deduction items and the ADVISER /
-// WWR points tally. Staff issue, revoke and excuse; interns may dispute an item
-// that counts, and staff accept (Excuse / Revoke) or keep it with a note.
+// WWR points tally. Staff issue, revoke and excuse; disputes interns filed before they
+// stopped (Dec 2026) are still answered here (Excuse / Revoke, or keep with a note).
 
 export interface ConductCardData {
   tally: {
@@ -48,8 +48,7 @@ export interface ConductCardData {
   }>; // newest first
 }
 
-const SELECT_CLASS =
-  "flex h-9 w-full cursor-pointer rounded-md border border-input bg-transparent px-2 text-sm disabled:cursor-not-allowed";
+const SELECT_CLASS = selectClassName;
 const REASON_LABEL: Record<string, string> = {
   HTE_ATTESTED_DOCUMENTATION: "HTE-attested documentation",
   BEYOND_INTERN_CONTROL: "Beyond the intern's control",
@@ -156,10 +155,9 @@ function InlineReason({
   );
 }
 
-// The intern's side of a deduction that still counts: the latest dispute and
-// what happened to it, with Dispute (intern) or Keep deduction (staff).
+// A dispute filed before they stopped (adviser note, Dec 2026) and what happened to it, with
+// Keep deduction for staff. Interns no longer file new ones; the adviser excuses or revokes.
 function DisputeLine({
-  studentProfileId,
   isStaff,
   itemType,
   itemKey,
@@ -167,7 +165,6 @@ function DisputeLine({
   disputes,
   onDone,
 }: {
-  studentProfileId: string;
   isStaff: boolean;
   itemType: string;
   itemKey: string;
@@ -209,21 +206,18 @@ function DisputeLine({
           }
         />
       )}
-      {!open && !isStaff && (
-        <InlineReason
-          label={`Dispute ${what}`}
-          submitLabel="Dispute"
-          onSubmit={(text) =>
-            send(
-              `/api/students/${studentProfileId}/deductions/disputes`,
-              { itemType, itemKey, reason: text },
-              "Dispute sent to your adviser",
-              onDone
-            )
-          }
-        />
-      )}
     </>
+  );
+}
+
+// Jay, 24 Dec: a deduction reads "−40" in red, an addition "+40" in green, nothing "0".
+function Signed({ value }: { value: number }) {
+  if (!value) return <>0</>;
+  return (
+    <span className={value < 0 ? "text-destructive" : "text-green-700 dark:text-green-400"}>
+      {value < 0 ? "−" : "+"}
+      {Math.abs(value)}
+    </span>
   );
 }
 
@@ -287,19 +281,21 @@ export function ConductCard({
                 <td className="py-2 pr-3">{r.label}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{r.count}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">
-                  {r.adviser ? `−${r.adviser}` : "0"}
+                  <Signed value={-r.adviser} />
                 </td>
-                <td className="py-2 text-right tabular-nums">{r.wwr ? `−${r.wwr}` : "0"}</td>
+                <td className="py-2 text-right tabular-nums">
+                  <Signed value={-r.wwr} />
+                </td>
               </tr>
             ))}
             <tr className="font-semibold">
               <td className="py-2 pr-3">Total deductions</td>
               <td />
               <td className="py-2 pr-3 text-right tabular-nums">
-                {data.tally.totals.adviser ? `−${data.tally.totals.adviser}` : "0"}
+                <Signed value={-data.tally.totals.adviser} />
               </td>
               <td className="py-2 text-right tabular-nums">
-                {data.tally.totals.wwr ? `−${data.tally.totals.wwr}` : "0"}
+                <Signed value={-data.tally.totals.wwr} />
               </td>
             </tr>
           </tbody>
@@ -328,7 +324,6 @@ export function ConductCard({
                 </div>
                 {!r.revokedAt && (
                   <DisputeLine
-                    studentProfileId={studentProfileId}
                     isStaff={isStaff}
                     itemType="CONDUCT"
                     itemKey={r.id}
@@ -390,7 +385,6 @@ export function ConductCard({
                 </div>
                 {!i.excused && (
                   <DisputeLine
-                    studentProfileId={studentProfileId}
                     isStaff={isStaff}
                     itemType={i.itemType}
                     itemKey={i.itemKey}

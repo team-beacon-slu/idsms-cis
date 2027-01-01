@@ -27,6 +27,12 @@ describe("SLU file names (OJT Documentation Guidelines)", () => {
     expect(nameParts("Santos, Ana")).toEqual({ last: "Santos", first: "Ana" });
     expect(nameParts("Ana M Santos")).toEqual({ last: "Santos", first: "Ana" });
     expect(nameParts("Peña, José")).toEqual({ last: "Pena", first: "Jose" });
+    // "First Last" names (Google Classroom lists) keep compound surnames whole.
+    expect(nameParts("Juan Dela Cruz")).toEqual({ last: "DelaCruz", first: "Juan" });
+    expect(nameParts("Maria Ana de la Paz")).toEqual({ last: "delaPaz", first: "MariaAna" });
+    expect(nameParts("Jose P. Del Rosario")).toEqual({ last: "DelRosario", first: "Jose" });
+    // A particle-like first name is still a first name.
+    expect(nameParts("San Juan")).toEqual({ last: "Juan", first: "San" });
   });
 
   it("names each document the way SLU asks", () => {

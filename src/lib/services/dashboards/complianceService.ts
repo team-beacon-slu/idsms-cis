@@ -199,7 +199,7 @@ export async function getComplianceRows(
       companyId: true,
       requiredHours: true,
       startBeforeMoaAllowed: true,
-      user: { select: { email: true } },
+      user: { select: { email: true, fullName: true } },
       classGroup: { select: { name: true, classType: true } },
       company: { select: { name: true, ...PARTNER_SELECT } },
       checklistItems: {
@@ -298,7 +298,8 @@ export async function getComplianceRows(
     return {
       studentProfileId: s.id,
       studentNumber: s.studentNumber,
-      fullName: s.fullName,
+      // The sign-in name stands in until the profile has one (also the Excel "Name" column).
+      fullName: s.fullName?.trim() || s.user.fullName?.trim() || null,
       email: s.user.email,
       program: s.program,
       classGroupId: s.classGroupId,
@@ -351,6 +352,7 @@ export async function getWeeklySummaryRows(
       fullName: true,
       program: true,
       classGroup: { select: { name: true } },
+      user: { select: { fullName: true } },
       weeklyReports: {
         where: { weekStart },
         select: {
@@ -374,7 +376,7 @@ export async function getWeeklySummaryRows(
 
     return {
       studentNumber: s.studentNumber,
-      fullName: s.fullName,
+      fullName: s.fullName?.trim() || s.user.fullName?.trim() || null,
       program: s.program,
       classGroup: s.classGroup.name,
       state: reportState(report),
@@ -402,12 +404,17 @@ export function summarize(rows: ComplianceRow[]): {
   };
 }
 
-// Program is filtered in the query; status is derived, so it is filtered here.
+// Program is filtered in the query; status is derived and the class (adviser note: sort by
+// class code) comes from the same rows, so both are filtered here.
 export function filterRows(
   rows: ComplianceRow[],
-  filter: { status?: ComplianceStatus }
+  filter: { status?: ComplianceStatus; classGroupId?: string }
 ): ComplianceRow[] {
-  return filter.status ? rows.filter((r) => r.status === filter.status) : rows;
+  return rows.filter(
+    (r) =>
+      (!filter.status || r.status === filter.status) &&
+      (!filter.classGroupId || r.classGroupId === filter.classGroupId)
+  );
 }
 
 export function summarizeByProgram(rows: ComplianceRow[]): Array<{

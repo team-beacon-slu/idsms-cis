@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type Intern = { id: string; name: string };
 
@@ -69,7 +70,12 @@ export function BatchPrintButton({ interns }: { interns: Intern[] }) {
 
   return (
     <details className="relative">
-      <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-muted">
+      <summary
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "list-none gap-1.5 [&::-webkit-details-marker]:hidden"
+        )}
+      >
         <Printer className="size-4" aria-hidden="true" />
         Batch print
       </summary>

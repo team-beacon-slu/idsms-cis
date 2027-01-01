@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { renderWorkPlanHtml } from "@/lib/documents/workPlanTemplate";
 import { sluFileName } from "@/lib/documents/slu";
 import { asWorkPlanRows } from "@/lib/validators/workPlan";
-import { displayNameFromEmail } from "@/lib/utils/displayName";
+import { studentName } from "@/lib/utils/displayName";
 import { withRetry, GENERATION_DEADLINE_MS } from "@/lib/services/reports/documentService";
 import { renderHtmlToPdf } from "@/lib/pdf/renderHtmlToPdf";
 import { pdfResponse } from "@/lib/pdf/pdfResponse";
@@ -30,7 +30,7 @@ export async function GET(
         where: { id: studentProfileId },
         select: {
           fullName: true,
-          user: { select: { email: true } },
+          user: { select: { email: true, fullName: true } },
           company: { select: { name: true, supervisorName: true } },
         },
       }),
@@ -39,7 +39,7 @@ export async function GET(
     if (!latest || !profile) {
       return NextResponse.json({ error: "No work plan submitted yet" }, { status: 404 });
     }
-    const name = profile.fullName?.trim() || displayNameFromEmail(profile.user.email);
+    const name = studentName(profile);
     const html = renderWorkPlanHtml({
       student: { name },
       company: profile.company,

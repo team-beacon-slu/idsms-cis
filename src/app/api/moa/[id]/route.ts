@@ -30,9 +30,9 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     const user = await requireUserApi();
     requireRole(user, STAFF_ROLES);
 
-    const { status } = updateMoaStatusSchema.parse(await req.json());
+    const { status, remarks } = updateMoaStatusSchema.parse(await req.json());
     const ipAddress = req.headers.get("x-forwarded-for");
-    const record = await updateMoaRecordStatus(params.id, status, user.id, ipAddress);
+    const record = await updateMoaRecordStatus(params.id, status, user.id, ipAddress, remarks);
     return NextResponse.json(record);
   } catch (error) {
     return handleApiError(error);
